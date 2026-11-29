@@ -168,6 +168,32 @@ test('admin can create product without slug and system auto-generates unique slu
     expect($res2->json('data.slug'))->toBe('ipad-pro-11-inch-m4-1');
 });
 
+function makeTestImage(string $filename, string $type = 'png'): UploadedFile
+{
+    if (function_exists('imagecreatetruecolor')) {
+        return UploadedFile::fake()->image($filename, 600, 600);
+    }
+
+    if ($type === 'jpg') {
+        // Minimal valid 1x1 JPEG bytes
+        $jpg = base64_decode('/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA=');
+
+        return UploadedFile::fake()->createWithContent($filename, $jpg);
+    }
+
+    if ($type === 'webp') {
+        // Minimal valid 1x1 lossless WEBP bytes
+        $webp = base64_decode('UklGRh4AAABXRUJQVlA4TBEAAAAvAAAAAAfQ//73v/+BiOh/AAA=');
+
+        return UploadedFile::fake()->createWithContent($filename, $webp);
+    }
+
+    // Minimal valid 1x1 PNG bytes
+    $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==');
+
+    return UploadedFile::fake()->createWithContent($filename, $png);
+}
+
 test('admin can upload images via file-based storage during product creation and via images endpoint', function () {
     $admin = User::factory()->create(['role' => 'admin']);
     Sanctum::actingAs($admin);
@@ -175,8 +201,8 @@ test('admin can upload images via file-based storage during product creation and
     $category = Category::factory()->create(['name' => 'Audio', 'slug' => 'audio']);
 
     // 1. Create product with uploaded images
-    $file1 = UploadedFile::fake()->image('headphone_front.jpg', 600, 600);
-    $file2 = UploadedFile::fake()->image('headphone_side.png', 600, 600);
+    $file1 = makeTestImage('headphone_front.jpg', 'jpg');
+    $file2 = makeTestImage('headphone_side.png', 'png');
 
     $response = postJson('/api/admin/products', [
         'title' => 'Wireless ANC Headphones',
@@ -200,7 +226,7 @@ test('admin can upload images via file-based storage during product creation and
     $firstImageId = $images[0]['id'];
 
     // 2. Upload additional image to existing product
-    $file3 = UploadedFile::fake()->image('headphone_case.webp', 400, 400);
+    $file3 = makeTestImage('headphone_case.webp', 'webp');
     $uploadRes = postJson("/api/admin/products/{$productId}/images", [
         'images' => [$file3],
     ]);

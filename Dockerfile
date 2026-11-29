@@ -7,6 +7,8 @@ RUN apk update && apk add --no-cache \
     curl \
     git \
     libpng-dev \
+    libjpeg-turbo-dev \
+    libwebp-dev \
     libxml2-dev \
     zip \
     unzip \
@@ -16,7 +18,8 @@ RUN apk update && apk add --no-cache \
     $PHPIZE_DEPS \
     && pecl install redis \
     && docker-php-ext-enable redis \
-    && docker-php-ext-install pdo pdo_mysql mbstring exif pcntl bcmath intl opcache \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo pdo_mysql mbstring exif pcntl bcmath intl opcache gd \
     && apk del $PHPIZE_DEPS
 
 # Configure PHP & OPcache for CLI server performance on Docker volumes

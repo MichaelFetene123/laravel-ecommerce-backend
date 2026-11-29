@@ -1,6 +1,11 @@
 <?php
 
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\Api\Admin\AdminCategoryController;
+use App\Http\Controllers\Api\Admin\AdminCustomerController;
+use App\Http\Controllers\Api\Admin\AdminDashboardController;
+use App\Http\Controllers\Api\Admin\AdminOrderController;
+use App\Http\Controllers\Api\Admin\AdminPaymentController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
@@ -12,8 +17,8 @@ use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
 
 // Public routes
-Route::post('/register', [AuthController::class, 'register'])->name('api.register');
-Route::post('/login', [AuthController::class, 'login'])->name('api.login');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth')->name('api.register');
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth')->name('api.login');
 Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
 Route::get('/products', [ProductController::class, 'index'])->name('api.products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('api.products.show');
@@ -50,5 +55,24 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/products/{id}/images', [AdminProductController::class, 'uploadImages'])->name('api.admin.products.images.upload');
         Route::delete('/products/{id}/images/{imageId}', [AdminProductController::class, 'deleteImage'])->name('api.admin.products.images.destroy');
         Route::patch('/products/{id}/images/reorder', [AdminProductController::class, 'reorderImages'])->name('api.admin.products.images.reorder');
+
+        // Dashboard metrics & runtime config
+        Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('api.admin.dashboard');
+
+        // Admin Orders
+        Route::get('/orders', [AdminOrderController::class, 'index'])->name('api.admin.orders.index');
+        Route::get('/orders/{orderNumber}', [AdminOrderController::class, 'show'])->name('api.admin.orders.show');
+        Route::patch('/orders/{id}/status', [AdminOrderController::class, 'updateStatus'])->name('api.admin.orders.status');
+
+        // Admin Customers & Payments
+        Route::get('/customers', [AdminCustomerController::class, 'index'])->name('api.admin.customers.index');
+        Route::get('/payments', [AdminPaymentController::class, 'index'])->name('api.admin.payments.index');
+
+        // Admin Categories
+        Route::get('/categories', [AdminCategoryController::class, 'index'])->name('api.admin.categories.index');
+        Route::post('/categories', [AdminCategoryController::class, 'store'])->name('api.admin.categories.store');
+        Route::put('/categories/{id}', [AdminCategoryController::class, 'update'])->name('api.admin.categories.update');
+        Route::patch('/categories/{id}', [AdminCategoryController::class, 'update'])->name('api.admin.categories.patch');
+        Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy'])->name('api.admin.categories.destroy');
     });
 });

@@ -42,7 +42,12 @@ class CustomerOrderController extends Controller
         $user = $request->user();
 
         $order = $user->orders()
-            ->where('order_number', $orderNumber)
+            ->where(function ($query) use ($orderNumber) {
+                $query->where('order_number', $orderNumber);
+                if (ctype_digit($orderNumber)) {
+                    $query->orWhere('id', (int) $orderNumber);
+                }
+            })
             ->with(['items', 'billingAddress', 'payments'])
             ->firstOrFail();
 
@@ -84,7 +89,7 @@ class CustomerOrderController extends Controller
         }
 
         $txRef = 'TX-'.strtoupper(Str::random(16));
-        $returnUrl = $validated['return_url'] ?? (config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000')).'/checkout/callback');
+        $returnUrl = $validated['return_url'] ?? (config('app.frontend_url', 'http://localhost:3000').'/checkout/callback');
 
         $nameParts = explode(' ', (string) $user->name, 2);
         $firstName = $nameParts[0] ?? 'Customer';

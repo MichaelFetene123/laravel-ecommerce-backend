@@ -9,6 +9,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class ProcessPaidOrder implements ShouldQueue
@@ -33,12 +34,22 @@ class ProcessPaidOrder implements ShouldQueue
             return;
         }
 
-        foreach ($order->items as $item) {
-            if ($item->product_variant_id) {
-                ProductVariant::where('id', $item->product_variant_id)
-                    ->decrement('stock_quantity', $item->quantity);
+        DB::transaction(function () use ($order) {
+            foreach ($order->items as $item) {
+                if (! $item->product_variant_id) {
+                    continue;
+                }
+
+                $variant = ProductVariant::where('id', $item->product_variant_id)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($variant) {
+                    $newQuantity = max(0, $variant->stock_quantity - $item->quantity);
+                    $variant->update(['stock_quantity' => $newQuantity]);
+                }
             }
-        }
+        });
 
         Log::info("ProcessPaidOrder: Successfully processed stock deduction and confirmation for Order #{$order->order_number} (ID: {$order->id}).");
     }

@@ -11,7 +11,6 @@ use App\Services\ImageUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
@@ -283,6 +282,10 @@ class AdminProductController extends Controller
         $product = Product::with(['defaultVariant', 'images'])->findOrFail($id);
         /** @var ProductVariant|null $defaultVariant */
         $defaultVariant = $product->defaultVariant ?? $product->variants()->first();
+
+        if ($request->filled('slug')) {
+            $request->merge(['slug' => Str::slug((string) $request->input('slug'))]);
+        }
 
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],

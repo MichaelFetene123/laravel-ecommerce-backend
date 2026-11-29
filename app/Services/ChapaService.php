@@ -29,7 +29,7 @@ class ChapaService
             'connect_timeout' => 30,
         ];
 
-        if (config('services.chapa.verify_ssl') === false || env('CHAPA_VERIFY_SSL') === 'false') {
+        if (config('services.chapa.verify_ssl') === false) {
             $options['verify'] = false;
         }
 
@@ -84,7 +84,6 @@ class ChapaService
     /**
      * Verify transaction with Chapa payment gateway.
      *
-     * @param  string  $txRef
      * @return array<string, mixed>
      *
      * @throws RuntimeException

@@ -14,6 +14,9 @@ use App\Observers\CategoryObserver;
 use App\Observers\ProductImageObserver;
 use App\Observers\ProductObserver;
 use App\Observers\ProductVariantObserver;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -37,5 +40,11 @@ class AppServiceProvider extends ServiceProvider
         AttributeValue::observe(AttributeValueObserver::class);
         ProductVariant::observe(ProductVariantObserver::class);
         ProductImage::observe(ProductImageObserver::class);
+
+        RateLimiter::for('auth', function (Request $request) {
+            $email = strtolower((string) $request->input('email', ''));
+
+            return Limit::perMinute(15)->by($email.'|'.$request->ip());
+        });
     }
 }

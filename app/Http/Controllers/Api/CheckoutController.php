@@ -87,7 +87,7 @@ class CheckoutController extends Controller
         $firstName = $validated['first_name'] ?? ($nameParts[0] ?? 'Customer');
         $lastName = $validated['last_name'] ?? ($nameParts[1] ?? 'User');
         $email = $validated['email'] ?? $user->email;
-        $returnUrl = $validated['return_url'] ?? (config('app.frontend_url', env('FRONTEND_URL', 'http://localhost:3000')).'/checkout/callback');
+        $returnUrl = $validated['return_url'] ?? (config('app.frontend_url', 'http://localhost:3000').'/checkout/callback');
 
         try {
             return DB::transaction(function () use (
@@ -263,6 +263,16 @@ class CheckoutController extends Controller
                 }
 
                 $isSuccess = $chapaStatus === 'success';
+                $isExplicitFailure = in_array($chapaStatus, ['failed', 'cancelled', 'canceled', 'reversed'], true);
+
+                if (! $isSuccess && ! $isExplicitFailure) {
+                    return response()->json([
+                        'status' => 'pending',
+                        'message' => 'Payment is still awaiting confirmation from Chapa.',
+                        'order' => $lockedOrder->fresh()->load('items'),
+                        'payment' => $lockedPayment?->fresh(),
+                    ]);
+                }
 
                 if ($lockedPayment) {
                     $lockedPayment->update([
