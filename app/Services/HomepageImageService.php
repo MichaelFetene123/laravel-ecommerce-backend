@@ -75,6 +75,10 @@ class HomepageImageService
                     }
                 }
 
+                if (array_key_exists('title', $attributes) && ! array_key_exists('alt_text', $attributes) && ! empty($slot->title)) {
+                    $slot->alt_text = preg_replace('/\s+/', ' ', trim($slot->title)) ?: $slot->alt_text;
+                }
+
                 $slot->save();
             });
         } catch (\Throwable $e) {
