@@ -31,8 +31,14 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/user', [AuthController::class, 'me'])->name('api.user');
     Route::get('/addresses', [AddressController::class, 'index'])->name('api.addresses.index');
     Route::post('/addresses', [AddressController::class, 'store'])->name('api.addresses.store');
+    Route::put('/addresses/{id}', [AddressController::class, 'update'])->name('api.addresses.update');
+    Route::patch('/addresses/{id}', [AddressController::class, 'update'])->name('api.addresses.patch');
+    Route::delete('/addresses/{id}', [AddressController::class, 'destroy'])->name('api.addresses.destroy');
     Route::get('/user/addresses', [AddressController::class, 'index'])->name('api.user.addresses.index');
     Route::post('/user/addresses', [AddressController::class, 'store'])->name('api.user.addresses.store');
+    Route::put('/user/addresses/{id}', [AddressController::class, 'update'])->name('api.user.addresses.update');
+    Route::patch('/user/addresses/{id}', [AddressController::class, 'update'])->name('api.user.addresses.patch');
+    Route::delete('/user/addresses/{id}', [AddressController::class, 'destroy'])->name('api.user.addresses.destroy');
     Route::get('/orders', [CustomerOrderController::class, 'index'])->name('api.orders.index');
     Route::get('/orders/{orderNumber}', [CustomerOrderController::class, 'show'])->name('api.orders.show');
     Route::post('/orders/{orderNumber}/pay', [CustomerOrderController::class, 'pay'])->name('api.orders.pay');

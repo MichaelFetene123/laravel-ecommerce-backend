@@ -5,8 +5,10 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Sanctum\Sanctum;
 
+use function Pest\Laravel\deleteJson;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\putJson;
 
 uses(RefreshDatabase::class);
 
@@ -83,4 +85,56 @@ test('storing an address validates required fields', function () {
 
     $response->assertUnprocessable()
         ->assertJsonValidationErrors(['full_name', 'line1', 'city']);
+});
+
+test('authenticated user can update their own address and cannot update another user address', function () {
+    $owner = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $address = Address::factory()->create([
+        'user_id' => $owner->id,
+        'full_name' => 'Old Name',
+        'line1' => 'Old Street 1',
+        'city' => 'Arba Minch',
+    ]);
+
+    Sanctum::actingAs($otherUser);
+    putJson("/api/addresses/{$address->id}", [
+        'full_name' => 'Hacked Name',
+        'line1' => 'Other St',
+        'city' => 'Arba Minch',
+    ])->assertNotFound();
+
+    Sanctum::actingAs($owner);
+    $response = putJson("/api/addresses/{$address->id}", [
+        'full_name' => 'Updated Name',
+        'line1' => 'Secha Kebele 02',
+        'line2' => 'Building B',
+        'city' => 'Arba Minch',
+        'phone' => '+251911223344',
+        'phone2' => '+251922334455',
+    ]);
+
+    $response->assertOk()
+        ->assertJsonFragment([
+            'id' => $address->id,
+            'full_name' => 'Updated Name',
+            'line1' => 'Secha Kebele 02',
+            'phone2' => '+251922334455',
+        ]);
+});
+
+test('authenticated user can delete an unused address', function () {
+    $owner = User::factory()->create();
+    $otherUser = User::factory()->create();
+
+    $address = Address::factory()->create(['user_id' => $owner->id]);
+
+    Sanctum::actingAs($otherUser);
+    deleteJson("/api/addresses/{$address->id}")->assertNotFound();
+
+    Sanctum::actingAs($owner);
+    deleteJson("/api/addresses/{$address->id}")->assertOk();
+
+    expect(Address::find($address->id))->toBeNull();
 });
