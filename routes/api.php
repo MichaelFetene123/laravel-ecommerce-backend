@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Api\AddressController;
+use App\Http\Controllers\Api\Admin\AdminAccountController;
 use App\Http\Controllers\Api\Admin\AdminCategoryController;
 use App\Http\Controllers\Api\Admin\AdminCustomerController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
@@ -29,6 +30,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::get('/user', [AuthController::class, 'me'])->name('api.user');
+    Route::put('/account/password', [AuthController::class, 'updatePassword'])->name('api.account.password');
     Route::get('/addresses', [AddressController::class, 'index'])->name('api.addresses.index');
     Route::post('/addresses', [AddressController::class, 'store'])->name('api.addresses.store');
     Route::put('/addresses/{id}', [AddressController::class, 'update'])->name('api.addresses.update');
@@ -64,6 +66,9 @@ Route::middleware('auth:sanctum')->group(function () {
 
         // Dashboard metrics & runtime config
         Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('api.admin.dashboard');
+
+        // Admin Account Security
+        Route::put('/account/password', [AdminAccountController::class, 'updatePassword'])->name('api.admin.account.password');
 
         // Admin Orders
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('api.admin.orders.index');

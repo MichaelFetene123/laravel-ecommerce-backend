@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Services\PasswordService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -136,5 +137,13 @@ class AuthController extends Controller
             'data' => $user,
             'message' => 'Registered successfully.',
         ], 201);
+    }
+
+    /**
+     * Update the authenticated user's password.
+     */
+    public function updatePassword(Request $request, PasswordService $passwordService): JsonResponse
+    {
+        return $passwordService->updateForRequest($request);
     }
 }

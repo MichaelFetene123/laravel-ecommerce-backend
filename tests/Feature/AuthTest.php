@@ -9,6 +9,7 @@ use function Pest\Laravel\assertAuthenticatedAs;
 use function Pest\Laravel\assertGuest;
 use function Pest\Laravel\getJson;
 use function Pest\Laravel\postJson;
+use function Pest\Laravel\putJson;
 use function Pest\Laravel\withHeaders;
 use function Pest\Laravel\withToken;
 
@@ -166,4 +167,50 @@ test('unauthenticated request to protected route is rejected', function () {
     getJson('/api/me')->assertUnauthorized();
     getJson('/api/user')->assertUnauthorized();
     postJson('/api/logout')->assertUnauthorized();
+    putJson('/api/account/password', [])->assertUnauthorized();
+});
+
+test('authenticated customer or admin can update their password via account endpoint', function () {
+    $customer = User::factory()->create([
+        'role' => 'customer',
+        'email' => 'customer.pass@example.com',
+        'password' => Hash::make('OldPassword1!'),
+    ]);
+
+    actingAs($customer)
+        ->putJson('/api/account/password', [
+            'current_password' => 'WrongPassword!',
+            'password' => 'NewPassword2!',
+            'password_confirmation' => 'NewPassword2!',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['current_password']);
+
+    actingAs($customer)
+        ->putJson('/api/account/password', [
+            'current_password' => 'OldPassword1!',
+            'password' => 'NewPassword2!',
+            'password_confirmation' => 'NewPassword2!',
+        ])
+        ->assertOk()
+        ->assertJsonPath('message', 'Password updated successfully.');
+
+    $customer->refresh();
+    expect(Hash::check('NewPassword2!', $customer->password))->toBeTrue();
+
+    $admin = User::factory()->create([
+        'role' => 'admin',
+        'password' => Hash::make('AdminPass1!'),
+    ]);
+
+    actingAs($admin)
+        ->putJson('/api/account/password', [
+            'current_password' => 'AdminPass1!',
+            'password' => 'AdminPass2!',
+            'password_confirmation' => 'AdminPass2!',
+        ])
+        ->assertOk();
+
+    $admin->refresh();
+    expect(Hash::check('AdminPass2!', $admin->password))->toBeTrue();
 });
