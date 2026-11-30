@@ -17,7 +17,7 @@ test('guest and non-admin customers cannot update admin password', function () {
         'password_confirmation' => 'newpassword123',
     ])->assertUnauthorized();
 
-    $customer = User::factory()->create([
+    $customer = User::factory()->createOne([
         'role' => 'customer',
         'password' => Hash::make('password123'),
     ]);
@@ -32,7 +32,7 @@ test('guest and non-admin customers cannot update admin password', function () {
 });
 
 test('admin password update validates current password, confirmation, and uniqueness', function () {
-    $admin = User::factory()->create([
+    $admin = User::factory()->createOne([
         'role' => 'admin',
         'password' => Hash::make('OldSecret123!'),
     ]);
@@ -66,7 +66,7 @@ test('admin password update validates current password, confirmation, and unique
 });
 
 test('authenticated admin can update their password and sign in with the new password', function () {
-    $admin = User::factory()->create([
+    $admin = User::factory()->createOne([
         'role' => 'admin',
         'email' => 'admin.security@example.com',
         'password' => Hash::make('OldSecret123!'),
