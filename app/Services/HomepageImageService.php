@@ -89,7 +89,7 @@ class HomepageImageService
             throw $e;
         }
 
-        if ($newPath !== null && $oldPath && $oldPath !== $newPath) {
+        if ($newPath !== null && $oldPath && $oldPath !== $newPath && $oldPath !== $slot->default_image_path) {
             $this->imageUploadService->delete($oldPath);
         }
 

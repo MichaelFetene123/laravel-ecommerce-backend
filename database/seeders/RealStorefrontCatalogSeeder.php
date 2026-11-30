@@ -31,22 +31,22 @@ class RealStorefrontCatalogSeeder extends Seeder
             'Skincare & Cosmetics' => [
                 'slug' => 'skincare-cosmetics',
                 'description' => 'Botanical serums, hydrating moisturizers, gentle cleansers, and radiant makeup.',
-                'image_path' => 'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=800&auto=format&fit=crop&q=80',
+                'image_path' => 'uploads/products/seed-skincare-cream.jpg',
             ],
             'Perfumes & Fragrances' => [
                 'slug' => 'perfumes-fragrances',
                 'description' => 'Artisanal personal fragrances, rare oud extraits, and signature floral mists.',
-                'image_path' => 'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=800&auto=format&fit=crop&q=80',
+                'image_path' => 'uploads/products/seed-perfume-oud.jpg',
             ],
             'Bras & Intimates' => [
                 'slug' => 'bras-intimates',
                 'description' => 'Cloud-soft wireless bras, lace plunge bralettes, and seamless everyday undergarments.',
-                'image_path' => 'https://images.unsplash.com/photo-1516762689617-e1cffcef479d?w=800&auto=format&fit=crop&q=80',
+                'image_path' => 'uploads/products/seed-bra-lace.jpg',
             ],
             'Body Care & Lotions' => [
                 'slug' => 'body-care',
                 'description' => 'Whipped body butters, botanical body oils, and restorative moisturizing lotions.',
-                'image_path' => 'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800&auto=format&fit=crop&q=80',
+                'image_path' => 'uploads/products/seed-body-lotion.jpg',
             ],
         ];
 
@@ -174,8 +174,8 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Radiance Vitamin C Serum | Clean Botanical Skincare',
                 'meta_description' => '15% Active Vitamin C serum with niacinamide for radiant, even-toned skin.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1620916566398-39f1143ab7be?w=800&auto=format&fit=crop&q=80',
-                    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-skincare-serum.jpg',
+                    'uploads/products/seed-body-lotion.jpg',
                 ],
                 'variants' => [
                     [
@@ -208,7 +208,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Hyaluronic Dew Plumping Face Cream | Barrier Repair',
                 'meta_description' => 'Multi-molecular hyaluronic acid and ceramide face cream for supple hydration.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1598440947619-2c35fc9aa908?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-skincare-cream.jpg',
                 ],
                 'variants' => [
                     [
@@ -231,7 +231,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Rosewater & Camellia Gentle Cleanser | Clean Face Wash',
                 'meta_description' => 'Hydrating low-pH rosewater cleanser for sensitive, delicate skin.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-skincare-cleanser.jpg',
                 ],
                 'variants' => [
                     [
@@ -256,8 +256,8 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Velvet Rose & Smoked Amber Eau de Parfum | Niche Perfume',
                 'meta_description' => 'Luxurious long-lasting eau de parfum with Bulgarian rose and smoked amber.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1547887537-6158d64c35b3?w=800&auto=format&fit=crop&q=80',
-                    'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-perfume-rose.jpg',
+                    'uploads/products/seed-perfume-oud.jpg',
                 ],
                 'variants' => [
                     [
@@ -290,7 +290,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Saffron & Oud Noir Extrait de Parfum | Rare Scent',
                 'meta_description' => 'High-concentration extrait de parfum blending Persian saffron and smoked oud.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1594035910387-fea47794261f?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-perfume-mist.jpg',
                 ],
                 'variants' => [
                     [
@@ -313,7 +313,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Jasmine Blossom & Citrus Mist | Hydrating Fragrance',
                 'meta_description' => 'Alcohol-free refreshing body and hair fragrance mist with jasmine and blood orange.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1592945403244-b3fbafd7f539?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-perfume-oud.jpg',
                 ],
                 'variants' => [
                     [
@@ -338,8 +338,8 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Seamless Cloud-Touch Wireless Bra | Daily Comfort Intimates',
                 'meta_description' => 'Second-skin wireless comfort bra with molded cups and invisible bonded edges.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1583846783214-7229a91b20ed?w=800&auto=format&fit=crop&q=80',
-                    'https://images.unsplash.com/photo-1516762689617-e1cffcef479d?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-bra-cloud.jpg',
+                    'uploads/products/seed-bra-lace.jpg',
                 ],
                 'variants' => [
                     [
@@ -382,7 +382,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Silk Touch French Lace Plunge Bralette | Luxury Lingerie',
                 'meta_description' => 'Handcrafted French lace bralette with silk lining and plunge neckline.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1618354691373-d851c5c3a990?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-bra-seamless.jpg',
                 ],
                 'variants' => [
                     [
@@ -415,7 +415,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Ergonomic Support Wirefree T-Shirt Bra | Everyday Essentials',
                 'meta_description' => 'Full-coverage wirefree t-shirt bra with cushioned straps and modal fabric.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1516762689617-e1cffcef479d?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-bra-lace.jpg',
                 ],
                 'variants' => [
                     [
@@ -440,7 +440,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Whipped Shea & Vanilla Body Butter | Deep Moisture Crème',
                 'meta_description' => 'Decadent whipped body crème with organic shea butter and Madagascar vanilla.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1556228720-195a672e8a03?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-skincare-cleanser.jpg',
                 ],
                 'variants' => [
                     [
@@ -463,7 +463,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Botanical Radiance Restorative Body Oil | Satin Glow Elixir',
                 'meta_description' => 'Illuminating dry body oil with rosehip and marula for radiant skin.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-body-lotion.jpg',
                 ],
                 'variants' => [
                     [
@@ -486,7 +486,7 @@ class RealStorefrontCatalogSeeder extends Seeder
                 'meta_title' => 'Crushed Coffee & Cocoa Body Scrub | Natural Exfoliator',
                 'meta_description' => 'Natural exfoliating body polish with Ethiopian coffee and raw cocoa butter.',
                 'images' => [
-                    'https://images.unsplash.com/photo-1571781926291-c477ebfd024b?w=800&auto=format&fit=crop&q=80',
+                    'uploads/products/seed-body-scrub.jpg',
                 ],
                 'variants' => [
                     [
@@ -547,13 +547,13 @@ class RealStorefrontCatalogSeeder extends Seeder
                 );
 
                 // Attach Color attribute
-                if (!empty($vData['color']) && isset($attributes['Color'][$vData['color']])) {
+                if (! empty($vData['color']) && isset($attributes['Color'][$vData['color']])) {
                     $attrVal = $attributes['Color'][$vData['color']];
                     $variant->attributeValues()->syncWithoutDetaching([$attrVal->id]);
                 }
 
                 // Attach Size attribute
-                if (!empty($vData['size']) && isset($attributes['Size'][$vData['size']])) {
+                if (! empty($vData['size']) && isset($attributes['Size'][$vData['size']])) {
                     $attrVal = $attributes['Size'][$vData['size']];
                     $variant->attributeValues()->syncWithoutDetaching([$attrVal->id]);
                 }
