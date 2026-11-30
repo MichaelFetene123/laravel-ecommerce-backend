@@ -180,7 +180,7 @@ class HomepageImage extends Model
 
         $fields = $this->section === self::SECTION_HERO
             ? ['alt_text', 'title', 'subtitle', 'primary_cta_label', 'secondary_cta_label']
-            : ['alt_text', 'eyebrow', 'title', 'subtitle'];
+            : ['alt_text', 'title', 'subtitle'];
 
         foreach ($fields as $field) {
             if (($this->{$field} ?? null) !== ($defaults[$field] ?? null)) {
