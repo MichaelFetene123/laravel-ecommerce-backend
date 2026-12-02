@@ -187,3 +187,39 @@ test('admin categories CRUD creates updates prevents cycles and blocks deleting 
     actingAs($admin)->deleteJson("/api/admin/categories/{$childId}")->assertSuccessful();
     actingAs($admin)->deleteJson("/api/admin/categories/{$rootId}")->assertSuccessful();
 });
+
+test('admin categories auto-generate unique hyphenated slugs on create and rename', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $skinCare = actingAs($admin)->postJson('/api/admin/categories', [
+        'name' => 'Skin Care',
+    ])->assertCreated()
+        ->assertJsonPath('category.slug', 'skin-care');
+
+    $perfume = actingAs($admin)->postJson('/api/admin/categories', [
+        'name' => 'Perfume',
+    ])->assertCreated()
+        ->assertJsonPath('category.slug', 'perfume');
+
+    $duplicateSkinCare = actingAs($admin)->postJson('/api/admin/categories', [
+        'name' => 'Skin Care',
+    ])->assertCreated()
+        ->assertJsonPath('category.slug', 'skin-care-2');
+
+    $skinCareId = $skinCare->json('category.id');
+
+    // Renaming a category automatically updates its slug uniquely
+    actingAs($admin)->putJson("/api/admin/categories/{$skinCareId}", [
+        'name' => 'Luxury Perfume',
+    ])->assertOk()
+        ->assertJsonPath('category.slug', 'luxury-perfume');
+
+    $this->assertDatabaseHas('categories', [
+        'id' => $skinCareId,
+        'slug' => 'luxury-perfume',
+    ]);
+
+    actingAs($admin)->deleteJson('/api/admin/categories/'.$duplicateSkinCare->json('category.id'))->assertSuccessful();
+    actingAs($admin)->deleteJson('/api/admin/categories/'.$perfume->json('category.id'))->assertSuccessful();
+    actingAs($admin)->deleteJson('/api/admin/categories/'.$skinCareId)->assertSuccessful();
+});

@@ -7,7 +7,6 @@ use App\Models\Category;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 
 class AdminCategoryController extends Controller
 {
@@ -33,22 +32,21 @@ class AdminCategoryController extends Controller
      */
     public function store(Request $request): JsonResponse
     {
-        $rawSlug = trim((string) $request->input('slug', ''));
-        $slugSource = $rawSlug !== '' ? $rawSlug : (string) $request->input('name', '');
-        $request->merge(['slug' => Str::slug($slugSource)]);
-
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'slug' => ['required', 'string', 'max:255', 'unique:categories,slug'],
+            'slug' => ['nullable', 'string', 'max:255'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
         ]);
 
+        $rawSlug = trim((string) ($validated['slug'] ?? ''));
+        $slugSource = $rawSlug !== '' ? $rawSlug : $validated['name'];
+
         $category = Category::create([
-            'name' => $validated['name'],
-            'slug' => $validated['slug'],
+            'name' => trim($validated['name']),
+            'slug' => $this->generateUniqueSlug($slugSource),
             'parent_id' => $validated['parent_id'] ?? null,
             'description' => $validated['description'] ?? null,
             'is_active' => $validated['is_active'] ?? true,
@@ -70,20 +68,27 @@ class AdminCategoryController extends Controller
     {
         $category = Category::findOrFail($id);
 
-        if ($request->has('slug')) {
-            $rawSlug = trim((string) $request->input('slug', ''));
-            $slugSource = $rawSlug !== '' ? $rawSlug : (string) $request->input('name', $category->name);
-            $request->merge(['slug' => Str::slug($slugSource)]);
-        }
-
         $validated = $request->validate([
             'name' => ['sometimes', 'required', 'string', 'max:255'],
-            'slug' => ['sometimes', 'required', 'string', 'max:255', Rule::unique('categories', 'slug')->ignore($category->id)],
+            'slug' => ['nullable', 'string', 'max:255'],
             'parent_id' => ['nullable', 'integer', 'exists:categories,id'],
             'description' => ['nullable', 'string', 'max:1000'],
             'is_active' => ['sometimes', 'boolean'],
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
         ]);
+
+        if (array_key_exists('name', $validated)) {
+            $validated['name'] = trim($validated['name']);
+        }
+
+        $rawSlug = trim((string) ($validated['slug'] ?? ''));
+        if ($rawSlug !== '') {
+            $validated['slug'] = $this->generateUniqueSlug($rawSlug, $category->id);
+        } elseif (array_key_exists('name', $validated)) {
+            $validated['slug'] = $this->generateUniqueSlug($validated['name'], $category->id);
+        } else {
+            unset($validated['slug']);
+        }
 
         if (array_key_exists('parent_id', $validated) && $validated['parent_id'] !== null) {
             $parentId = (int) $validated['parent_id'];
@@ -101,6 +106,28 @@ class AdminCategoryController extends Controller
             'message' => 'Category updated successfully.',
             'category' => $category,
         ]);
+    }
+
+    /**
+     * Generate a unique URL slug from a category name (e.g. "Skin Care" -> "skin-care").
+     */
+    protected function generateUniqueSlug(string $source, ?int $ignoreId = null): string
+    {
+        $base = Str::slug(trim($source)) ?: 'category';
+        $candidate = $base;
+        $counter = 2;
+
+        while (
+            Category::query()
+                ->where('slug', $candidate)
+                ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+                ->exists()
+        ) {
+            $candidate = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $candidate;
     }
 
     /**
