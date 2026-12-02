@@ -23,9 +23,9 @@ class VideoUploadService
     ];
 
     /**
-     * Maximum allowed video size in bytes (50 MB).
+     * Maximum allowed video size in bytes (1 GB).
      */
-    protected const int MAX_FILE_SIZE = 50 * 1024 * 1024;
+    protected const int MAX_FILE_SIZE = 1024 * 1024 * 1024;
 
     /**
      * Upload a video file into public/uploads/{subDirectory}.
@@ -48,7 +48,7 @@ class VideoUploadService
     }
 
     /**
-     * Validate video integrity, size, and MIME type.
+     * Validate video integrity and MIME type (no file size restriction).
      *
      * @throws ValidationException
      */
@@ -62,7 +62,7 @@ class VideoUploadService
 
         if ($file->getSize() > self::MAX_FILE_SIZE) {
             throw ValidationException::withMessages([
-                'video' => ['The video must not exceed 50MB in size.'],
+                'video' => ['The video must not exceed 1GB in size.'],
             ]);
         }
 

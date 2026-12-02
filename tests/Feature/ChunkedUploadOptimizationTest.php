@@ -145,3 +145,49 @@ test('imagekit optimization uploads temporarily, downloads compressed asset loca
 
     File::delete(public_path($storedPath));
 });
+
+test('video chunked upload init rejects videos larger than 1GB', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+
+    $response = $this->actingAs($admin)->postJson('/api/admin/uploads/init', [
+        'filename' => 'too-large.mp4',
+        'mime_type' => 'video/mp4',
+        'total_size' => (1024 * 1024 * 1024) + 1,
+        'total_chunks' => 103,
+        'kind' => 'video',
+        'sub_directory' => 'videos',
+    ]);
+
+    $response->assertStatus(422)
+        ->assertJsonValidationErrors(['total_size']);
+});
+
+test('media stream endpoint supports HTTP Range 206 partial content for full video playback', function () {
+    $dir = public_path('uploads/videos');
+    if (! File::isDirectory($dir)) {
+        File::makeDirectory($dir, 0755, true, true);
+    }
+
+    $filename = 'test_range_stream_'.uniqid().'.mp4';
+    $path = $dir.DIRECTORY_SEPARATOR.$filename;
+    $content = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    file_put_contents($path, $content);
+
+    try {
+        $fullRes = $this->get('/api/media/videos/'.$filename);
+        $fullRes->assertStatus(200)
+            ->assertHeader('Accept-Ranges', 'bytes')
+            ->assertHeader('Content-Length', (string) strlen($content));
+        expect($fullRes->streamedContent())->toBe($content);
+
+        $rangeRes = $this->withHeaders(['Range' => 'bytes=10-19'])
+            ->get('/api/media/videos/'.$filename);
+        $rangeRes->assertStatus(206)
+            ->assertHeader('Accept-Ranges', 'bytes')
+            ->assertHeader('Content-Range', 'bytes 10-19/'.strlen($content))
+            ->assertHeader('Content-Length', '10');
+        expect($rangeRes->streamedContent())->toBe('ABCDEFGHIJ');
+    } finally {
+        File::delete($path);
+    }
+});

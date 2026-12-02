@@ -22,7 +22,7 @@ class AdminChunkedUploadController extends Controller
             'filename' => ['required', 'string', 'max:255'],
             'mime_type' => ['required', 'string', 'max:100'],
             'total_size' => ['required', 'integer', 'min:1'],
-            'total_chunks' => ['required', 'integer', 'min:1', 'max:5000'],
+            'total_chunks' => ['required', 'integer', 'min:1'],
             'kind' => ['required', 'in:image,video'],
             'sub_directory' => ['nullable', 'in:homepage,videos,products'],
         ]);
@@ -50,7 +50,7 @@ class AdminChunkedUploadController extends Controller
     {
         $validated = $request->validate([
             'chunk_index' => ['required', 'integer', 'min:0'],
-            'chunk' => ['required', 'file', 'max:10240'],
+            'chunk' => ['required', 'file', 'max:20480'],
         ]);
 
         $result = $this->chunkedUploadService->storeChunk(

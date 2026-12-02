@@ -82,6 +82,10 @@ class HomepageVideo extends Model
             return $this->video_path;
         }
 
+        if (str_starts_with($this->video_path, 'uploads/videos/')) {
+            return url('/api/media/videos/'.basename($this->video_path));
+        }
+
         return url($this->video_path);
     }
 

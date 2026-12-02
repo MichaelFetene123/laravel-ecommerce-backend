@@ -9,9 +9,11 @@ use Illuminate\Validation\ValidationException;
 
 class ChunkedUploadService
 {
-    public const int CHUNK_SIZE = 5 * 1024 * 1024; // 5MB per chunk
+    public const int CHUNK_SIZE = 10 * 1024 * 1024; // 10MB per chunk for high-speed large uploads
 
-    public const int MAX_FILE_SIZE = 5 * 1024 * 1024 * 1024; // 5GB
+    public const int MAX_VIDEO_FILE_SIZE = 1024 * 1024 * 1024; // 1GB max for videos
+
+    public const int MAX_IMAGE_FILE_SIZE = 5 * 1024 * 1024 * 1024; // 5GB for images
 
     protected const array ALLOWED_IMAGE_MIMES = [
         'image/jpeg' => 'jpg',
@@ -45,9 +47,15 @@ class ChunkedUploadService
         string $kind,
         string $subDirectory
     ): array {
-        if ($totalSize < 1 || $totalSize > self::MAX_FILE_SIZE) {
+        if ($kind === 'video' && ($totalSize < 1 || $totalSize > self::MAX_VIDEO_FILE_SIZE)) {
             throw ValidationException::withMessages([
-                'total_size' => ['File size must be between 1 byte and 5GB.'],
+                'total_size' => ['Video file size must be between 1 byte and 1GB.'],
+            ]);
+        }
+
+        if ($kind !== 'video' && ($totalSize < 1 || $totalSize > self::MAX_IMAGE_FILE_SIZE)) {
+            throw ValidationException::withMessages([
+                'total_size' => ['Image file size must be between 1 byte and 5GB.'],
             ]);
         }
 
@@ -157,6 +165,13 @@ class ChunkedUploadService
                 }
             } finally {
                 fclose($out);
+            }
+
+            $assembledSize = (int) filesize($assembledPath);
+            if ($kind === 'video' && $assembledSize > self::MAX_VIDEO_FILE_SIZE) {
+                throw ValidationException::withMessages([
+                    'file' => ['Video file must not exceed 1GB.'],
+                ]);
             }
 
             $finfo = new \finfo(FILEINFO_MIME_TYPE);

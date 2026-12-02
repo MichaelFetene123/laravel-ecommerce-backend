@@ -17,6 +17,7 @@ use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\HomepageImageController;
 use App\Http\Controllers\Api\HomepageVideoController;
+use App\Http\Controllers\Api\MediaStreamController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Middleware\EnsureAdmin;
@@ -27,6 +28,7 @@ Route::post('/register', [AuthController::class, 'register'])->middleware('throt
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth')->name('api.login');
 Route::get('/homepage-images', [HomepageImageController::class, 'index'])->name('api.homepage-images.index');
 Route::get('/homepage-videos', [HomepageVideoController::class, 'index'])->name('api.homepage-videos.index');
+Route::get('/media/videos/{filename}', [MediaStreamController::class, 'streamVideo'])->name('api.media.videos.stream');
 Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
 Route::get('/products', [ProductController::class, 'index'])->name('api.products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('api.products.show');
