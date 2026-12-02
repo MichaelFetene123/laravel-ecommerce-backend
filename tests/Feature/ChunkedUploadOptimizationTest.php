@@ -6,10 +6,16 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
+use function Pest\Laravel\actingAs;
+use function Pest\Laravel\assertDatabaseHas;
+use function Pest\Laravel\get;
+use function Pest\Laravel\postJson;
+use function Pest\Laravel\withHeaders;
+
 uses(RefreshDatabase::class);
 
 test('guest and non-admin users cannot access chunked upload endpoints', function () {
-    $this->postJson('/api/admin/uploads/init', [
+    postJson('/api/admin/uploads/init', [
         'filename' => 'lookbook.mp4',
         'mime_type' => 'video/mp4',
         'total_size' => 1024,
@@ -19,7 +25,7 @@ test('guest and non-admin users cannot access chunked upload endpoints', functio
 
     $customer = User::factory()->create(['role' => 'customer']);
 
-    $this->actingAs($customer)
+    actingAs($customer)
         ->postJson('/api/admin/uploads/init', [
             'filename' => 'lookbook.mp4',
             'mime_type' => 'video/mp4',
@@ -39,7 +45,7 @@ test('admin can upload a multi-chunk video, save it locally, and bind it to home
     $rawVideo = hex2bin('1a45dfa39f4286810142f7810142f2810442f381084282847765626d4287810242858102').str_repeat('A', 60);
     $chunkParts = str_split($rawVideo, 32);
 
-    $initResponse = $this->actingAs($admin)->postJson('/api/admin/uploads/init', [
+    $initResponse = actingAs($admin)->postJson('/api/admin/uploads/init', [
         'filename' => 'large-lookbook.webm',
         'mime_type' => 'video/webm',
         'total_size' => strlen($rawVideo),
@@ -58,7 +64,7 @@ test('admin can upload a multi-chunk video, save it locally, and bind it to home
 
         $chunkFile = new UploadedFile($tmpChunk, "part_{$index}.bin", 'application/octet-stream', null, true);
 
-        $this->actingAs($admin)
+        actingAs($admin)
             ->post('/api/admin/uploads/'.$uploadId.'/chunk', [
                 'chunk_index' => $index,
                 'chunk' => $chunkFile,
@@ -67,7 +73,7 @@ test('admin can upload a multi-chunk video, save it locally, and bind it to home
             ->assertJsonPath('data.chunk_index', $index);
     }
 
-    $completeResponse = $this->actingAs($admin)
+    $completeResponse = actingAs($admin)
         ->postJson('/api/admin/uploads/'.$uploadId.'/complete');
 
     $completeResponse->assertStatus(200);
@@ -78,7 +84,7 @@ test('admin can upload a multi-chunk video, save it locally, and bind it to home
     expect(file_get_contents(public_path($storedPath)))->toBe($rawVideo);
 
     // Bind the staged local path to the homepage video slot
-    $bindResponse = $this->actingAs($admin)
+    $bindResponse = actingAs($admin)
         ->postJson('/api/admin/homepage-videos/lookbook', [
             'staged_video_path' => $storedPath,
             'title' => '4K Atelier Film',
@@ -88,7 +94,7 @@ test('admin can upload a multi-chunk video, save it locally, and bind it to home
         ->assertJsonPath('data.video_path', $storedPath)
         ->assertJsonPath('data.has_video', true);
 
-    $this->assertDatabaseHas('homepage_videos', [
+    assertDatabaseHas('homepage_videos', [
         'key' => 'lookbook',
         'video_path' => $storedPath,
         'title' => '4K Atelier Film',
@@ -121,7 +127,7 @@ test('imagekit optimization uploads temporarily, downloads compressed asset loca
     $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==');
     $fakeImage = UploadedFile::fake()->createWithContent('hero-large.png', $png);
 
-    $response = $this->actingAs($admin)->post('/api/admin/homepage-images/hero', [
+    $response = actingAs($admin)->post('/api/admin/homepage-images/hero', [
         'image' => $fakeImage,
         'title' => 'Optimized Hero Banner',
     ]);
@@ -149,7 +155,7 @@ test('imagekit optimization uploads temporarily, downloads compressed asset loca
 test('video chunked upload init rejects videos larger than 1GB', function () {
     $admin = User::factory()->create(['role' => 'admin']);
 
-    $response = $this->actingAs($admin)->postJson('/api/admin/uploads/init', [
+    $response = actingAs($admin)->postJson('/api/admin/uploads/init', [
         'filename' => 'too-large.mp4',
         'mime_type' => 'video/mp4',
         'total_size' => (1024 * 1024 * 1024) + 1,
@@ -174,13 +180,13 @@ test('media stream endpoint supports HTTP Range 206 partial content for full vid
     file_put_contents($path, $content);
 
     try {
-        $fullRes = $this->get('/api/media/videos/'.$filename);
+        $fullRes = get('/api/media/videos/'.$filename);
         $fullRes->assertStatus(200)
             ->assertHeader('Accept-Ranges', 'bytes')
             ->assertHeader('Content-Length', (string) strlen($content));
         expect($fullRes->streamedContent())->toBe($content);
 
-        $rangeRes = $this->withHeaders(['Range' => 'bytes=10-19'])
+        $rangeRes = withHeaders(['Range' => 'bytes=10-19'])
             ->get('/api/media/videos/'.$filename);
         $rangeRes->assertStatus(206)
             ->assertHeader('Accept-Ranges', 'bytes')
