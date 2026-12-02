@@ -11,8 +11,10 @@ use App\Services\ImageUploadService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class AdminProductController extends Controller
 {
@@ -198,7 +200,7 @@ class AdminProductController extends Controller
 
             // Fallback if slug becomes empty (e.g. non-latin / special characters only)
             if (empty($slug)) {
-                $slug = 'product-' . time();
+                $slug = 'product-'.time();
             }
 
             // Ensure unique slug
@@ -465,9 +467,11 @@ class AdminProductController extends Controller
      */
     public function uploadImages(Request $request, int $id, ImageUploadService $imageService): JsonResponse
     {
-        $request->validate([
-            'images' => ['required', 'array'],
+        $validated = $request->validate([
+            'images' => ['required_without:staged_paths', 'array'],
             'images.*' => ['file', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:5120'],
+            'staged_paths' => ['required_without:images', 'array'],
+            'staged_paths.*' => ['string', 'regex:#^uploads/products/[a-zA-Z0-9_.-]+$#'],
         ]);
 
         $product = Product::findOrFail($id);
@@ -475,13 +479,30 @@ class AdminProductController extends Controller
         $lastSortOrder = (int) $product->images()->max('sort_order');
         $createdImages = [];
 
-        foreach ($request->file('images') as $file) {
+        foreach ($request->file('images', []) as $file) {
             $lastSortOrder++;
             $storedPath = $imageService->upload($file, 'products');
             $image = ProductImage::create([
                 'product_id' => $product->id,
                 'product_variant_id' => null,
                 'path' => $storedPath,
+                'sort_order' => $lastSortOrder,
+            ]);
+            $createdImages[] = $image;
+        }
+
+        foreach ($validated['staged_paths'] ?? [] as $stagedPath) {
+            $cleanPath = ltrim(str_replace('\\', '/', $stagedPath), '/');
+            if (! File::exists(public_path($cleanPath))) {
+                throw ValidationException::withMessages([
+                    'staged_paths' => ['One of the uploaded product images could not be found on the server.'],
+                ]);
+            }
+            $lastSortOrder++;
+            $image = ProductImage::create([
+                'product_id' => $product->id,
+                'product_variant_id' => null,
+                'path' => $cleanPath,
                 'sort_order' => $lastSortOrder,
             ]);
             $createdImages[] = $image;
@@ -532,4 +553,3 @@ class AdminProductController extends Controller
         ]);
     }
 }
-

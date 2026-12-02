@@ -9,6 +9,10 @@ use Illuminate\Validation\ValidationException;
 
 class ImageUploadService
 {
+    public function __construct(
+        protected MediaOptimizationService $mediaOptimizationService
+    ) {}
+
     /**
      * Allowed MIME types mapped to standard file extensions.
      */
@@ -28,7 +32,6 @@ class ImageUploadService
     /**
      * Upload an image file to local file-based storage.
      *
-     * @param  UploadedFile  $file
      * @param  string  $subDirectory  Relative folder inside public/uploads (e.g. 'products')
      * @return string Relative stored path for database storage (e.g. 'uploads/products/prod_20261122_150000_abc123.webp')
      *
@@ -38,26 +41,21 @@ class ImageUploadService
     {
         $this->validateFile($file);
 
-        $sanitizedSubDir = trim(str_replace(['..', '\\'], ['', '/'], $subDirectory), '/');
-        $targetDirectory = public_path('uploads/' . $sanitizedSubDir);
-
-        if (! File::isDirectory($targetDirectory)) {
-            File::makeDirectory($targetDirectory, 0755, true, true);
-        }
-
         $extension = $this->determineExtension($file);
-        $filename = $this->generateUniqueFilename($extension);
 
-        $file->move($targetDirectory, $filename);
-
-        return "uploads/{$sanitizedSubDir}/{$filename}";
+        return $this->mediaOptimizationService->optimizeAndSaveLocal(
+            sourcePath: $file->getRealPath(),
+            kind: 'image',
+            subDirectory: $subDirectory,
+            fallbackExtension: $extension,
+            filenamePrefix: 'prod',
+        );
     }
 
     /**
      * Delete an image file from storage safely.
      *
      * @param  string  $path  Relative path stored in DB (e.g. 'uploads/products/xyz.jpg')
-     * @return bool
      */
     public function delete(string $path): bool
     {
@@ -79,7 +77,7 @@ class ImageUploadService
         }
 
         // Fallback for legacy storage/app/public/ paths
-        $storagePath = storage_path('app/public/' . preg_replace('#^(storage/|public/)#', '', $cleanPath));
+        $storagePath = storage_path('app/public/'.preg_replace('#^(storage/|public/)#', '', $cleanPath));
         if (File::exists($storagePath) && File::isFile($storagePath)) {
             return File::delete($storagePath);
         }
@@ -90,7 +88,6 @@ class ImageUploadService
     /**
      * Validate the uploaded file for integrity, size, and MIME type.
      *
-     * @param  UploadedFile  $file
      * @throws ValidationException
      */
     protected function validateFile(UploadedFile $file): void

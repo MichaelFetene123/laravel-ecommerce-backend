@@ -39,7 +39,12 @@ class AdminHomepageImageController extends Controller
                 'image',
                 'mimes:jpeg,png,jpg,webp,gif,svg',
                 'max:5120',
-                'required_without_all:alt_text,eyebrow,title,subtitle,primary_cta_label,secondary_cta_label',
+                'required_without_all:staged_path,alt_text,eyebrow,title,subtitle,primary_cta_label,secondary_cta_label',
+            ],
+            'staged_path' => [
+                'nullable',
+                'string',
+                'regex:#^uploads/(homepage|videos|products)/[a-zA-Z0-9_.-]+$#',
             ],
             'alt_text' => ['nullable', 'string', 'max:255'],
             'eyebrow' => ['nullable', 'string', 'max:120'],

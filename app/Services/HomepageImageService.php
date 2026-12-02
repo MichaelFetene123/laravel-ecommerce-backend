@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\File;
+use Illuminate\Validation\ValidationException;
 
 class HomepageImageService
 {
@@ -48,9 +50,18 @@ class HomepageImageService
 
         $oldPath = $slot->image_path;
         $newPath = null;
+        $stagedPath = $attributes['staged_path'] ?? null;
 
         if ($file) {
             $newPath = $this->imageUploadService->upload($file, 'homepage');
+        } elseif (is_string($stagedPath) && $stagedPath !== '') {
+            $cleanStaged = ltrim(str_replace('\\', '/', $stagedPath), '/');
+            if (! File::exists(public_path($cleanStaged))) {
+                throw ValidationException::withMessages([
+                    'staged_path' => ['The uploaded image could not be found on the server.'],
+                ]);
+            }
+            $newPath = $cleanStaged;
         }
 
         $textFields = [

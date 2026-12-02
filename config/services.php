@@ -43,4 +43,11 @@ return [
         'verify_ssl' => env('CHAPA_VERIFY_SSL', true),
     ],
 
+    'imagekit' => [
+        'url_endpoint' => env('IMAGEKIT_URL_ENDPOINT', 'https://ik.imagekit.io/quickblog123/wendeCosmotic'),
+        'public_key' => env('IMAGEKIT_PUBLIC_KEY'),
+        'private_key' => env('IMAGEKIT_PRIVATE_KEY'),
+        'temp_folder' => env('IMAGEKIT_TEMP_FOLDER', '/wendeCosmotic/_tmp_optimize'),
+    ],
+
 ];

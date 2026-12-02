@@ -32,8 +32,10 @@ RUN echo "opcache.enable=1" >> /usr/local/etc/php/conf.d/docker-php-ext-opcache.
     && echo "opcache.revalidate_freq=0" >> /usr/local/etc/php/conf.d/docker-php-ext-opcache.ini \
     && echo "opcache.save_comments=1" >> /usr/local/etc/php/conf.d/docker-php-ext-opcache.ini \
     && echo "memory_limit=512M" > /usr/local/etc/php/conf.d/custom-php.ini \
-    && echo "upload_max_filesize=64M" >> /usr/local/etc/php/conf.d/custom-php.ini \
-    && echo "post_max_size=64M" >> /usr/local/etc/php/conf.d/custom-php.ini
+    && echo "upload_max_filesize=100M" >> /usr/local/etc/php/conf.d/custom-php.ini \
+    && echo "post_max_size=100M" >> /usr/local/etc/php/conf.d/custom-php.ini \
+    && echo "max_execution_time=600" >> /usr/local/etc/php/conf.d/custom-php.ini \
+    && echo "max_input_time=600" >> /usr/local/etc/php/conf.d/custom-php.ini
 
 # Install Composer
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer

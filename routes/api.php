@@ -3,9 +3,11 @@
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\Admin\AdminAccountController;
 use App\Http\Controllers\Api\Admin\AdminCategoryController;
+use App\Http\Controllers\Api\Admin\AdminChunkedUploadController;
 use App\Http\Controllers\Api\Admin\AdminCustomerController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
 use App\Http\Controllers\Api\Admin\AdminHomepageImageController;
+use App\Http\Controllers\Api\Admin\AdminHomepageVideoController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminPaymentController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
@@ -14,6 +16,7 @@ use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CheckoutController;
 use App\Http\Controllers\Api\CustomerOrderController;
 use App\Http\Controllers\Api\HomepageImageController;
+use App\Http\Controllers\Api\HomepageVideoController;
 use App\Http\Controllers\Api\ProductController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Middleware\EnsureAdmin;
@@ -23,6 +26,7 @@ use Illuminate\Support\Facades\Route;
 Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:auth')->name('api.register');
 Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth')->name('api.login');
 Route::get('/homepage-images', [HomepageImageController::class, 'index'])->name('api.homepage-images.index');
+Route::get('/homepage-videos', [HomepageVideoController::class, 'index'])->name('api.homepage-videos.index');
 Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
 Route::get('/products', [ProductController::class, 'index'])->name('api.products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('api.products.show');
@@ -74,6 +78,16 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::get('/homepage-images', [AdminHomepageImageController::class, 'index'])->name('api.admin.homepage-images.index');
         Route::post('/homepage-images/{key}', [AdminHomepageImageController::class, 'update'])->name('api.admin.homepage-images.update');
         Route::delete('/homepage-images/{key}', [AdminHomepageImageController::class, 'reset'])->name('api.admin.homepage-images.reset');
+
+        // Homepage Lookbook Video
+        Route::get('/homepage-videos', [AdminHomepageVideoController::class, 'index'])->name('api.admin.homepage-videos.index');
+        Route::post('/homepage-videos/{key}', [AdminHomepageVideoController::class, 'update'])->name('api.admin.homepage-videos.update');
+        Route::delete('/homepage-videos/{key}', [AdminHomepageVideoController::class, 'destroyVideo'])->name('api.admin.homepage-videos.destroy');
+
+        // Chunked Large Media Uploads & ImageKit Optimization
+        Route::post('/uploads/init', [AdminChunkedUploadController::class, 'init'])->name('api.admin.uploads.init');
+        Route::post('/uploads/{uploadId}/chunk', [AdminChunkedUploadController::class, 'chunk'])->name('api.admin.uploads.chunk');
+        Route::post('/uploads/{uploadId}/complete', [AdminChunkedUploadController::class, 'complete'])->name('api.admin.uploads.complete');
 
         // Admin Account Security
         Route::put('/account/password', [AdminAccountController::class, 'updatePassword'])->name('api.admin.account.password');
