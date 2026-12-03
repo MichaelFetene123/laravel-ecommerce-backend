@@ -12,6 +12,7 @@ use App\Http\Controllers\Api\Admin\AdminHomepageVideoController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminPaymentController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
+use App\Http\Controllers\Api\Admin\AdminShippingInfoController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CategoryController;
 use App\Http\Controllers\Api\CheckoutController;
@@ -20,6 +21,7 @@ use App\Http\Controllers\Api\HomepageImageController;
 use App\Http\Controllers\Api\HomepageVideoController;
 use App\Http\Controllers\Api\MediaStreamController;
 use App\Http\Controllers\Api\ProductController;
+use App\Http\Controllers\Api\ShippingInfoController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Middleware\EnsureAdmin;
 use Illuminate\Support\Facades\Route;
@@ -33,6 +35,7 @@ Route::get('/media/videos/{filename}', [MediaStreamController::class, 'streamVid
 Route::get('/categories', [CategoryController::class, 'index'])->name('api.categories.index');
 Route::get('/products', [ProductController::class, 'index'])->name('api.products.index');
 Route::get('/products/{slug}', [ProductController::class, 'show'])->name('api.products.show');
+Route::get('/shipping-info', [ShippingInfoController::class, 'index'])->name('api.shipping-info.index');
 Route::post('/webhooks/chapa', [WebhookController::class, 'handleChapa'])->name('api.webhooks.chapa');
 
 // Protected routes (Sanctum)
@@ -117,5 +120,11 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::put('/categories/{id}', [AdminCategoryController::class, 'update'])->name('api.admin.categories.update');
         Route::patch('/categories/{id}', [AdminCategoryController::class, 'update'])->name('api.admin.categories.patch');
         Route::delete('/categories/{id}', [AdminCategoryController::class, 'destroy'])->name('api.admin.categories.destroy');
+
+        // Admin Settings: Shipping Information
+        Route::get('/shipping-info', [AdminShippingInfoController::class, 'index'])->name('api.admin.shipping-info.index');
+        Route::post('/shipping-info', [AdminShippingInfoController::class, 'store'])->name('api.admin.shipping-info.store');
+        Route::put('/shipping-info/{id}', [AdminShippingInfoController::class, 'update'])->name('api.admin.shipping-info.update');
+        Route::delete('/shipping-info/{id}', [AdminShippingInfoController::class, 'destroy'])->name('api.admin.shipping-info.destroy');
     });
 });
