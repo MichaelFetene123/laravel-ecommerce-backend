@@ -386,3 +386,39 @@ test('admin can reorder product images and new order persists across admin and s
 
     deleteJson("/api/admin/products/{$productId}")->assertSuccessful();
 });
+
+test('admin can clear product description to null and invalidate storefront cache', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Skincare', 'slug' => 'skincare']);
+
+    $created = postJson('/api/admin/products', [
+        'title' => 'Clearable Description Product',
+        'description' => 'Initial description text',
+        'category_id' => $category->id,
+        'price' => 500,
+        'stock_quantity' => 5,
+        'is_active' => true,
+    ])->assertCreated();
+
+    $productId = $created->json('data.id');
+    $slug = $created->json('data.slug');
+
+    // Warm storefront cache
+    getJson("/api/products/{$slug}")
+        ->assertOk()
+        ->assertJsonPath('description', 'Initial description text');
+
+    // Clear description by sending null
+    $updated = putJson("/api/admin/products/{$productId}", [
+        'description' => null,
+    ])->assertOk();
+
+    expect($updated->json('data.description'))->toBeNull();
+    expect($updated->json('data.meta_description'))->toBeNull();
+
+    // Storefront cache should reflect cleared description
+    $storefront = getJson("/api/products/{$slug}")->assertOk();
+    expect($storefront->json('description'))->toBeNull();
+});
