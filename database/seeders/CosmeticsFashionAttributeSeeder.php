@@ -78,7 +78,7 @@ class CosmeticsFashionAttributeSeeder extends Seeder
             'values' => ['Cotton Blend', 'Microfiber', 'French Lace', 'Silk', 'Modal', 'Satin', 'Mesh'],
         ],
 
-        // Women's Bras
+        // Bras & Intimates
         'band-size' => [
             'name' => 'Band Size',
             'values' => ['30', '32', '34', '36', '38', '40', '42', '44'],
@@ -99,97 +99,48 @@ class CosmeticsFashionAttributeSeeder extends Seeder
             'name' => 'Strap Style',
             'values' => ['Adjustable', 'Convertible', 'Racerback', 'Strapless', 'Wide Comfort'],
         ],
-
-        // Pants & Apparel
-        'waist-size' => [
-            'name' => 'Waist Size',
-            'values' => ['24', '26', '28', '30', '32', '34', '36', '38'],
-        ],
-        'inseam-length' => [
-            'name' => 'Inseam/Length',
-            'values' => ['28" (Petite)', '30" (Regular)', '32" (Long)', '34" (Tall)', 'Ankle'],
-        ],
-        'fit' => [
-            'name' => 'Fit',
-            'values' => ['Slim', 'Regular', 'Relaxed', 'Tailored', 'Skinny', 'Wide-Leg', 'Oversized'],
-        ],
-        'rise' => [
-            'name' => 'Rise',
-            'values' => ['Low Rise', 'Mid Rise', 'High Rise'],
-        ],
-        'fabric-composition' => [
-            'name' => 'Fabric Composition',
-            'values' => ['100% Cotton', 'Cotton Elastane', 'Linen Blend', 'Denim', 'Polyester Viscose', 'Wool Blend'],
-        ],
-
-        // Shoes
-        'shoe-size' => [
-            'name' => 'Shoe Size',
-            'values' => ['36', '37', '38', '39', '40', '41', '42', '43', '44'],
-        ],
-        'width' => [
-            'name' => 'Width',
-            'values' => ['Narrow', 'Standard (M)', 'Wide (W)'],
-        ],
-        'heel-height' => [
-            'name' => 'Heel Height',
-            'values' => ['Flat (0-1cm)', 'Low (2-4cm)', 'Mid (5-7cm)', 'High (8cm+)', 'Platform'],
-        ],
-        'closure-type' => [
-            'name' => 'Closure Type',
-            'values' => ['Slip-On', 'Lace-Up', 'Buckle', 'Zipper', 'Velcro'],
-        ],
-        'upper-material' => [
-            'name' => 'Upper Material',
-            'values' => ['Genuine Leather', 'Suede', 'Canvas', 'Mesh', 'Vegan Leather', 'Satin'],
-        ],
-
-        // Dresses & T-Shirts
-        'length' => [
-            'name' => 'Length',
-            'values' => ['Mini', 'Knee-Length', 'Midi', 'Maxi'],
-        ],
-        'sleeve-style' => [
-            'name' => 'Sleeve Style',
-            'values' => ['Sleeveless', 'Cap Sleeve', 'Short Sleeve', '3/4 Sleeve', 'Long Sleeve', 'Puff Sleeve', 'Off-Shoulder'],
-        ],
-        'sleeve-length' => [
-            'name' => 'Sleeve Length',
-            'values' => ['Sleeveless', 'Short Sleeve', '3/4 Sleeve', 'Long Sleeve'],
-        ],
-        'neckline' => [
-            'name' => 'Neckline',
-            'values' => ['Crew Neck', 'V-Neck', 'Scoop Neck', 'Sweetheart', 'Square Neck', 'Halter', 'Turtleneck'],
-        ],
-        'fabric' => [
-            'name' => 'Fabric',
-            'values' => ['100% Cotton', 'Silk', 'Satin', 'Chiffon', 'Linen', 'Jersey', 'Ribbed Knit'],
-        ],
-
-        // Bikinis
-        'top-size' => [
-            'name' => 'Top Size',
-            'values' => ['XS', 'S', 'M', 'L', 'XL'],
-        ],
-        'bottom-size' => [
-            'name' => 'Bottom Size',
-            'values' => ['XS', 'S', 'M', 'L', 'XL'],
-        ],
-        'style' => [
-            'name' => 'Style',
-            'values' => ['Triangle', 'Bandeau', 'Halter', 'Underwire', 'High-Waisted', 'Cheeky'],
-        ],
-        'padding' => [
-            'name' => 'Padding',
-            'values' => ['Unpadded', 'Removable Pads', 'Push-Up'],
-        ],
     ];
 
     public function run(): void
     {
-        DB::transaction(function (): void {
-            // Remove irrelevant electronics attributes
-            Attribute::query()->whereIn('slug', ['ram', 'storage'])->delete();
+        $obsoleteSlugs = [
+            'ram',
+            'storage',
+            'waist-size',
+            'inseam-length',
+            'fit',
+            'rise',
+            'fabric-composition',
+            'shoe-size',
+            'width',
+            'heel-height',
+            'closure-type',
+            'upper-material',
+            'length',
+            'sleeve-style',
+            'sleeve-length',
+            'neckline',
+            'fabric',
+            'top-size',
+            'bottom-size',
+            'style',
+            'padding',
+        ];
+
+        DB::transaction(function () use ($obsoleteSlugs): void {
+            // Remove attributes unrelated to the store's actual product catalog
+            $obsoleteIds = Attribute::query()->whereIn('slug', $obsoleteSlugs)->pluck('id');
+            if ($obsoleteIds->isNotEmpty()) {
+                $obsoleteValueIds = DB::table('attribute_values')
+                    ->whereIn('attribute_id', $obsoleteIds)
+                    ->pluck('id');
+                if ($obsoleteValueIds->isNotEmpty()) {
+                    DB::table('product_variant_attribute_value')
+                        ->whereIn('attribute_value_id', $obsoleteValueIds)
+                        ->delete();
+                }
+                Attribute::query()->whereIn('id', $obsoleteIds)->delete();
+            }
 
             foreach (self::ATTRIBUTES as $slug => $definition) {
                 $attribute = Attribute::query()->firstOrCreate(

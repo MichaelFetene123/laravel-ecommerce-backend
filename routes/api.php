@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Api\AddressController;
 use App\Http\Controllers\Api\Admin\AdminAccountController;
+use App\Http\Controllers\Api\Admin\AdminAttributeController;
 use App\Http\Controllers\Api\Admin\AdminCategoryController;
 use App\Http\Controllers\Api\Admin\AdminChunkedUploadController;
 use App\Http\Controllers\Api\Admin\AdminCustomerController;
@@ -59,7 +60,14 @@ Route::middleware('auth:sanctum')->group(function () {
 
     // Admin routes
     Route::middleware([EnsureAdmin::class])->prefix('admin')->group(function () {
-        Route::get('/attributes', [AdminProductController::class, 'attributes'])->name('api.admin.attributes.index');
+        // Attributes & Option Values
+        Route::get('/attributes', [AdminAttributeController::class, 'index'])->name('api.admin.attributes.index');
+        Route::post('/attributes', [AdminAttributeController::class, 'store'])->name('api.admin.attributes.store');
+        Route::put('/attributes/{id}', [AdminAttributeController::class, 'update'])->name('api.admin.attributes.update');
+        Route::delete('/attributes/{id}', [AdminAttributeController::class, 'destroy'])->name('api.admin.attributes.destroy');
+        Route::post('/attributes/{id}/values', [AdminAttributeController::class, 'storeValue'])->name('api.admin.attributes.values.store');
+        Route::put('/attributes/{id}/values/{valueId}', [AdminAttributeController::class, 'updateValue'])->name('api.admin.attributes.values.update');
+        Route::delete('/attributes/{id}/values/{valueId}', [AdminAttributeController::class, 'destroyValue'])->name('api.admin.attributes.values.destroy');
         Route::get('/products', [AdminProductController::class, 'index'])->name('api.admin.products.index');
         Route::post('/products', [AdminProductController::class, 'store'])->name('api.admin.products.store');
         Route::get('/products/{id}', [AdminProductController::class, 'show'])->name('api.admin.products.show');
