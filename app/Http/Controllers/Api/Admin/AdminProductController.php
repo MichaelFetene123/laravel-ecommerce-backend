@@ -282,6 +282,8 @@ class AdminProductController extends Controller
             return $product;
         });
 
+        $this->catalogCache->flushProduct($product);
+
         $product->load(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         return response()->json([
@@ -388,10 +390,20 @@ class AdminProductController extends Controller
                 }
             }
 
-            if ($defaultVariant && array_key_exists('attribute_value_ids', $validated)) {
+            if (array_key_exists('attribute_value_ids', $validated)) {
+                if (! $defaultVariant) {
+                    $defaultVariant = $product->variants()->create([
+                        'sku' => $this->generateUniqueSku($product->title),
+                        'price' => 0,
+                        'stock_quantity' => 0,
+                        'is_default' => true,
+                    ]);
+                }
                 $defaultVariant->attributeValues()->sync($validated['attribute_value_ids'] ?? []);
             }
         });
+
+        $this->catalogCache->flushProduct($product);
 
         $product->load(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 

@@ -1,5 +1,6 @@
 <?php
 
+use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductVariant;
@@ -309,4 +310,40 @@ test('admin can upload images via file-based storage during product creation and
     $delProdRes = deleteJson("/api/admin/products/{$productId}");
     $delProdRes->assertSuccessful();
     expect(File::exists(public_path($newImagePath)))->toBeFalse();
+});
+
+test('admin can add, edit, and persist product attributes and invalidate storefront cache', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Skincare', 'slug' => 'skincare']);
+    $colorAttr = Attribute::create(['name' => 'Color', 'slug' => 'color']);
+    $silver = $colorAttr->values()->create(['value' => 'Silver', 'slug' => 'silver']);
+    $gold = $colorAttr->values()->create(['value' => 'Champagne Gold', 'slug' => 'champagne-gold']);
+
+    $created = postJson('/api/admin/products', [
+        'title' => 'Radiance Body Oil',
+        'category_id' => $category->id,
+        'price' => 1250,
+        'stock_quantity' => 15,
+        'attribute_value_ids' => [$silver->id],
+    ])->assertCreated();
+
+    $productId = $created->json('data.id');
+    $slug = $created->json('data.slug');
+    expect(collect($created->json('data.variants.0.attribute_values'))->pluck('id')->all())->toBe([$silver->id]);
+
+    // Warm storefront product cache
+    getJson("/api/products/{$slug}")->assertOk();
+
+    // Update attributes only (replacing Silver with Champagne Gold)
+    $updated = putJson("/api/admin/products/{$productId}", [
+        'attribute_value_ids' => [$gold->id],
+    ])->assertOk();
+
+    expect(collect($updated->json('data.variants.0.attribute_values'))->pluck('id')->all())->toBe([$gold->id]);
+
+    // Storefront cache should immediately reflect the updated attribute
+    $storefront = getJson("/api/products/{$slug}")->assertOk();
+    expect(collect($storefront->json('variants.0.attribute_values'))->pluck('id')->all())->toBe([$gold->id]);
 });
