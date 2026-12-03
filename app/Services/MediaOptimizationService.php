@@ -10,6 +10,12 @@ use Illuminate\Support\Str;
 class MediaOptimizationService
 {
     /**
+     * Skip synchronous ImageKit upload for very large files (> 100MB) so completion
+     * requests do not time out waiting on external cloud upload/transcoding.
+     */
+    protected const int IMAGEKIT_MAX_SOURCE_BYTES = 100 * 1024 * 1024;
+
+    /**
      * Determine whether ImageKit optimization credentials are configured.
      */
     public function isConfigured(): bool
@@ -37,8 +43,9 @@ class MediaOptimizationService
 
         $detectedExt = $fallbackExtension ?: pathinfo($sourcePath, PATHINFO_EXTENSION) ?: ($kind === 'video' ? 'mp4' : 'jpg');
         $isSvg = strtolower($detectedExt) === 'svg';
+        $sourceSize = File::exists($sourcePath) ? (int) filesize($sourcePath) : 0;
 
-        if ($this->isConfigured() && ! $isSvg) {
+        if ($this->isConfigured() && ! $isSvg && $sourceSize <= self::IMAGEKIT_MAX_SOURCE_BYTES) {
             $optimizedPath = $this->tryOptimizeViaImageKit(
                 $sourcePath,
                 $kind,

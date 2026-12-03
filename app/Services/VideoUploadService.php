@@ -20,6 +20,8 @@ class VideoUploadService
         'video/webm' => 'webm',
         'video/ogg' => 'ogv',
         'video/quicktime' => 'mov',
+        'video/x-matroska' => 'mkv',
+        'video/matroska' => 'mkv',
     ];
 
     /**

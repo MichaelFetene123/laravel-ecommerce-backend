@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 
 class ChunkedUploadService
 {
-    public const int CHUNK_SIZE = 10 * 1024 * 1024; // 10MB per chunk for high-speed large uploads
+    public const int CHUNK_SIZE = 8 * 1024 * 1024; // 8MB per chunk for fast, reliable large uploads
 
     public const int MAX_VIDEO_FILE_SIZE = 1024 * 1024 * 1024; // 1GB max for videos
 
@@ -25,9 +25,13 @@ class ChunkedUploadService
 
     protected const array ALLOWED_VIDEO_MIMES = [
         'video/mp4' => 'mp4',
+        'video/x-m4v' => 'mp4',
+        'application/mp4' => 'mp4',
         'video/webm' => 'webm',
         'video/ogg' => 'ogv',
         'video/quicktime' => 'mov',
+        'video/x-matroska' => 'mkv',
+        'video/matroska' => 'mkv',
     ];
 
     public function __construct(

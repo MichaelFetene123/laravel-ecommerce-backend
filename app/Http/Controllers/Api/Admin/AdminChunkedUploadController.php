@@ -48,6 +48,8 @@ class AdminChunkedUploadController extends Controller
      */
     public function chunk(Request $request, string $uploadId): JsonResponse
     {
+        set_time_limit(0);
+
         $validated = $request->validate([
             'chunk_index' => ['required', 'integer', 'min:0'],
             'chunk' => ['required', 'file', 'max:20480'],

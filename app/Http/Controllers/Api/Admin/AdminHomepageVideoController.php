@@ -36,7 +36,7 @@ class AdminHomepageVideoController extends Controller
             'video' => [
                 'nullable',
                 'file',
-                'mimetypes:video/mp4,video/webm,video/ogg,video/quicktime',
+                'mimetypes:video/mp4,video/x-m4v,application/mp4,video/webm,video/ogg,video/quicktime,video/x-matroska,video/matroska',
                 'max:1048576',
                 'required_without_all:staged_video_path,thumbnail,staged_thumbnail_path,title,description',
             ],
