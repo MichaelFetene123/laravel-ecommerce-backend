@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -18,10 +19,10 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
  * @property bool $is_featured
  * @property string|null $meta_title
  * @property string|null $meta_description
- * @property-read \App\Models\Category|null $category
- * @property-read \App\Models\ProductVariant|null $defaultVariant
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ProductVariant> $variants
- * @property-read \Illuminate\Database\Eloquent\Collection<int, \App\Models\ProductImage> $images
+ * @property-read Category|null $category
+ * @property-read ProductVariant|null $defaultVariant
+ * @property-read Collection<int, ProductVariant> $variants
+ * @property-read Collection<int, ProductImage> $images
  */
 class Product extends Model
 {
