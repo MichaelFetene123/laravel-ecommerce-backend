@@ -41,7 +41,7 @@ class AdminProductController extends Controller
         $perPage = min((int) $request->query('per_page', 15), 100);
 
         $query = Product::query()
-            ->with(['category', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
+            ->with(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         // Search by title, description, or SKU
         if ($search = trim((string) $request->query('search', ''))) {
