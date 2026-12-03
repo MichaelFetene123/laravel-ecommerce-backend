@@ -168,6 +168,34 @@ test('admin can create product without slug and system auto-generates unique slu
     expect($res2->json('data.slug'))->toBe('ipad-pro-11-inch-m4-1');
 });
 
+test('admin product auto-generates seo meta title and description from title and description', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Skincare', 'slug' => 'skincare']);
+
+    $created = postJson('/api/admin/products', [
+        'title' => 'Botanical Radiance Body Oil',
+        'description' => 'Cold-pressed botanical body oil for luminous skin.',
+        'category_id' => $category->id,
+        'sku' => 'BODY-OIL-META',
+        'price' => 1250,
+        'stock_quantity' => 10,
+    ])->assertCreated();
+
+    $productId = $created->json('data.id');
+    expect($created->json('data.meta_title'))->toBe('Botanical Radiance Body Oil');
+    expect($created->json('data.meta_description'))->toBe('Cold-pressed botanical body oil for luminous skin.');
+
+    $updated = putJson("/api/admin/products/{$productId}", [
+        'title' => 'Updated Radiance Body Oil',
+        'description' => 'Updated botanical serum formula.',
+    ])->assertOk();
+
+    expect($updated->json('data.meta_title'))->toBe('Updated Radiance Body Oil');
+    expect($updated->json('data.meta_description'))->toBe('Updated botanical serum formula.');
+});
+
 function makeTestImage(string $filename, string $type = 'png'): UploadedFile
 {
     if (function_exists('imagecreatetruecolor')) {
@@ -254,6 +282,3 @@ test('admin can upload images via file-based storage during product creation and
     $delProdRes->assertSuccessful();
     expect(File::exists(public_path($newImagePath)))->toBeFalse();
 });
-
-
-

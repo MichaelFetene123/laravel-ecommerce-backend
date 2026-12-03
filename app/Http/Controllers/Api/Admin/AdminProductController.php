@@ -211,6 +211,16 @@ class AdminProductController extends Controller
                 $count++;
             }
 
+            $resolvedMetaTitle = filled($validated['meta_title'] ?? null)
+                ? trim((string) $validated['meta_title'])
+                : Str::limit(trim($validated['title']), 255, '');
+
+            $resolvedMetaDescription = filled($validated['meta_description'] ?? null)
+                ? trim((string) $validated['meta_description'])
+                : (filled($validated['description'] ?? null)
+                    ? Str::limit(trim(strip_tags((string) $validated['description'])), 500, '')
+                    : null);
+
             $product = Product::create([
                 'category_id' => $validated['category_id'],
                 'title' => $validated['title'],
@@ -218,8 +228,8 @@ class AdminProductController extends Controller
                 'description' => $validated['description'] ?? null,
                 'is_active' => $request->boolean('is_active', true),
                 'is_featured' => $request->boolean('is_featured', false),
-                'meta_title' => $validated['meta_title'] ?? null,
-                'meta_description' => $validated['meta_description'] ?? null,
+                'meta_title' => $resolvedMetaTitle,
+                'meta_description' => $resolvedMetaDescription,
             ]);
 
             // Create default variant
@@ -268,7 +278,7 @@ class AdminProductController extends Controller
             return $product;
         });
 
-        $product->load(['category', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
+        $product->load(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         return response()->json([
             'message' => 'Product created successfully.',
@@ -319,6 +329,16 @@ class AdminProductController extends Controller
                 }
             }
 
+            if (array_key_exists('title', $validated) && ! filled($validated['meta_title'] ?? null)) {
+                $productData['meta_title'] = Str::limit(trim($validated['title']), 255, '');
+            }
+
+            if (array_key_exists('description', $validated) && ! filled($validated['meta_description'] ?? null)) {
+                $productData['meta_description'] = filled($validated['description'])
+                    ? Str::limit(trim(strip_tags((string) $validated['description'])), 500, '')
+                    : null;
+            }
+
             if (isset($validated['slug'])) {
                 $productData['slug'] = Str::slug($validated['slug']);
             }
@@ -366,7 +386,7 @@ class AdminProductController extends Controller
             }
         });
 
-        $product->load(['category', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
+        $product->load(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         return response()->json([
             'message' => 'Product updated successfully.',
