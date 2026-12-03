@@ -196,6 +196,34 @@ test('admin product auto-generates seo meta title and description from title and
     expect($updated->json('data.meta_description'))->toBe('Updated botanical serum formula.');
 });
 
+test('admin product automatically generates unique SKUs when omitted', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Fragrance', 'slug' => 'fragrance']);
+
+    $first = postJson('/api/admin/products', [
+        'title' => 'Saffron Oud',
+        'category_id' => $category->id,
+        'price' => 4200,
+        'stock_quantity' => 5,
+    ])->assertCreated();
+
+    $second = postJson('/api/admin/products', [
+        'title' => 'Saffron Oud',
+        'category_id' => $category->id,
+        'price' => 4500,
+        'stock_quantity' => 8,
+    ])->assertCreated();
+
+    $sku1 = $first->json('data.variants.0.sku');
+    $sku2 = $second->json('data.variants.0.sku');
+
+    expect($sku1)->toBe('SKU-SAFFRON-OUD');
+    expect($sku2)->toBe('SKU-SAFFRON-OUD-2');
+    expect($sku1)->not->toBe($sku2);
+});
+
 function makeTestImage(string $filename, string $type = 'png'): UploadedFile
 {
     if (function_exists('imagecreatetruecolor')) {

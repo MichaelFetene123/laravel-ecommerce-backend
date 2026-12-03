@@ -173,7 +173,7 @@ class AdminProductController extends Controller
             'meta_description' => ['nullable', 'string', 'max:500'],
 
             // Variant pricing & inventory
-            'sku' => ['required', 'string', 'max:100', 'unique:product_variants,sku'],
+            'sku' => ['nullable', 'string', 'max:100', 'unique:product_variants,sku'],
             'price' => ['required', 'numeric', 'min:0'],
             'compare_at_price' => ['nullable', 'numeric', 'min:0'],
             'stock_quantity' => ['required', 'integer', 'min:0'],
@@ -232,10 +232,14 @@ class AdminProductController extends Controller
                 'meta_description' => $resolvedMetaDescription,
             ]);
 
+            $resolvedSku = filled($validated['sku'] ?? null)
+                ? strtoupper(trim((string) $validated['sku']))
+                : $this->generateUniqueSku($validated['title']);
+
             // Create default variant
             $variant = ProductVariant::create([
                 'product_id' => $product->id,
-                'sku' => strtoupper(trim($validated['sku'])),
+                'sku' => $resolvedSku,
                 'price' => $validated['price'],
                 'compare_at_price' => $validated['compare_at_price'] ?? null,
                 'stock_quantity' => $validated['stock_quantity'],
@@ -310,7 +314,7 @@ class AdminProductController extends Controller
             'meta_description' => ['nullable', 'string', 'max:500'],
 
             // Variant pricing & inventory
-            'sku' => ['sometimes', 'required', 'string', 'max:100', Rule::unique('product_variants', 'sku')->ignore($defaultVariant?->id)],
+            'sku' => ['nullable', 'string', 'max:100', Rule::unique('product_variants', 'sku')->ignore($defaultVariant?->id)],
             'price' => ['sometimes', 'required', 'numeric', 'min:0'],
             'compare_at_price' => ['nullable', 'numeric', 'min:0'],
             'stock_quantity' => ['sometimes', 'required', 'integer', 'min:0'],
@@ -377,6 +381,9 @@ class AdminProductController extends Controller
                 if ($defaultVariant) {
                     $defaultVariant->update($variantData);
                 } else {
+                    if (! isset($variantData['sku'])) {
+                        $variantData['sku'] = $this->generateUniqueSku($product->title);
+                    }
                     $defaultVariant = $product->variants()->create(array_merge($variantData, ['is_default' => true]));
                 }
             }
@@ -392,6 +399,30 @@ class AdminProductController extends Controller
             'message' => 'Product updated successfully.',
             'data' => $product,
         ]);
+    }
+
+    /**
+     * Generate a unique uppercase SKU from a product title.
+     */
+    protected function generateUniqueSku(string $title, ?int $ignoreVariantId = null): string
+    {
+        $slug = Str::upper(Str::slug($title));
+        $prefix = trim(substr($slug, 0, 14), '-') ?: 'ITEM';
+        $base = "SKU-{$prefix}";
+        $candidate = $base;
+        $counter = 2;
+
+        while (
+            ProductVariant::query()
+                ->where('sku', $candidate)
+                ->when($ignoreVariantId !== null, fn ($query) => $query->where('id', '!=', $ignoreVariantId))
+                ->exists()
+        ) {
+            $candidate = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $candidate;
     }
 
     /**
