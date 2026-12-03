@@ -347,3 +347,42 @@ test('admin can add, edit, and persist product attributes and invalidate storefr
     $storefront = getJson("/api/products/{$slug}")->assertOk();
     expect(collect($storefront->json('variants.0.attribute_values'))->pluck('id')->all())->toBe([$gold->id]);
 });
+
+test('admin can reorder product images and new order persists across admin and storefront', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Skincare', 'slug' => 'skincare']);
+    $file1 = makeTestImage('first.png', 'png');
+    $file2 = makeTestImage('second.png', 'png');
+
+    $created = postJson('/api/admin/products', [
+        'title' => 'Ordered Gallery Product',
+        'category_id' => $category->id,
+        'price' => 950,
+        'stock_quantity' => 10,
+        'is_active' => true,
+        'image_files' => [$file1, $file2],
+    ])->assertCreated();
+
+    $productId = $created->json('data.id');
+    $slug = $created->json('data.slug');
+    $img1Id = $created->json('data.images.0.id');
+    $img2Id = $created->json('data.images.1.id');
+
+    // Warm storefront cache before reorder
+    getJson("/api/products/{$slug}")->assertOk();
+
+    // Reverse image order
+    patchJson("/api/admin/products/{$productId}/images/reorder", [
+        'image_ids' => [$img2Id, $img1Id],
+    ])->assertOk();
+
+    $adminShow = getJson("/api/admin/products/{$productId}")->assertOk();
+    expect(collect($adminShow->json('data.images'))->pluck('id')->all())->toBe([$img2Id, $img1Id]);
+
+    $storefrontShow = getJson("/api/products/{$slug}")->assertOk();
+    expect(collect($storefrontShow->json('images'))->pluck('id')->all())->toBe([$img2Id, $img1Id]);
+
+    deleteJson("/api/admin/products/{$productId}")->assertSuccessful();
+});

@@ -600,19 +600,26 @@ class AdminProductController extends Controller
      */
     public function reorderImages(Request $request, int $productId): JsonResponse
     {
-        $request->validate([
+        $product = Product::findOrFail($productId);
+
+        $validated = $request->validate([
             'image_ids' => ['required', 'array'],
             'image_ids.*' => ['integer', 'exists:product_images,id'],
         ]);
 
-        foreach ($request->image_ids as $index => $imageId) {
-            ProductImage::where('product_id', $productId)
-                ->where('id', $imageId)
-                ->update(['sort_order' => $index]);
-        }
+        DB::transaction(function () use ($product, $validated): void {
+            foreach ($validated['image_ids'] as $index => $imageId) {
+                ProductImage::where('product_id', $product->id)
+                    ->where('id', $imageId)
+                    ->update(['sort_order' => $index]);
+            }
+        });
+
+        $this->catalogCache->flushProduct($product);
 
         return response()->json([
             'message' => 'Images reordered successfully.',
+            'data' => $product->images()->get(),
         ]);
     }
 }
