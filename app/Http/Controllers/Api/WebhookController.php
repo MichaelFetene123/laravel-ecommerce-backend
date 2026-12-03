@@ -7,6 +7,7 @@ use App\Jobs\ProcessPaidOrder;
 use App\Models\Order;
 use App\Models\Payment;
 use App\Services\ChapaService;
+use App\Services\OrderStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -14,7 +15,10 @@ use Illuminate\Support\Facades\Log;
 
 class WebhookController extends Controller
 {
-    public function __construct(protected ChapaService $chapaService) {}
+    public function __construct(
+        protected ChapaService $chapaService,
+        protected OrderStockService $orderStockService
+    ) {}
 
     /**
      * Handle incoming Chapa webhook notification.
@@ -79,7 +83,10 @@ class WebhookController extends Controller
                     'paid_at' => now(),
                 ]);
 
-                // Dispatch async job for stock decrement and confirmation
+                // Deduct stock immediately (idempotent via stock_deducted_at)
+                $this->orderStockService->deductStockForPaidOrder($order);
+
+                // Dispatch async job for post-payment confirmation tasks
                 ProcessPaidOrder::dispatch($order->id);
             } else {
                 $order->update([

@@ -4,11 +4,16 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Services\OrderStockService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class AdminOrderController extends Controller
 {
+    public function __construct(
+        protected OrderStockService $orderStockService
+    ) {}
+
     /**
      * List all customer orders with filtering, search, pagination, and status counts.
      */
@@ -87,7 +92,12 @@ class AdminOrderController extends Controller
         }
 
         $order->save();
-        $order->load(['user:id,name,email,phone', 'billingAddress', 'items', 'payments']);
+
+        if ($order->isPaid()) {
+            $this->orderStockService->deductStockForPaidOrder($order);
+        }
+
+        $order->refresh()->load(['user:id,name,email,phone', 'billingAddress', 'items', 'payments']);
 
         return response()->json([
             'message' => 'Order status updated successfully.',

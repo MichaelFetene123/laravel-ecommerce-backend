@@ -10,6 +10,7 @@ use App\Models\Payment;
 use App\Models\ProductVariant;
 use App\Models\User;
 use App\Services\ChapaService;
+use App\Services\OrderStockService;
 use Exception;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -19,7 +20,10 @@ use Illuminate\Validation\ValidationException;
 
 class CheckoutController extends Controller
 {
-    public function __construct(protected ChapaService $chapaService) {}
+    public function __construct(
+        protected ChapaService $chapaService,
+        protected OrderStockService $orderStockService
+    ) {}
 
     /**
      * Handle checkout, create order, order items with snapshot, payment and initialize Chapa.
@@ -289,6 +293,8 @@ class CheckoutController extends Controller
                         'status' => 'paid',
                         'paid_at' => now(),
                     ]);
+
+                    $this->orderStockService->deductStockForPaidOrder($lockedOrder);
 
                     ProcessPaidOrder::dispatch($lockedOrder->id);
                 } else {

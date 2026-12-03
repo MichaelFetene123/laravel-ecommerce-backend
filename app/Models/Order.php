@@ -19,6 +19,7 @@ class Order extends Model
         'total',
         'currency',
         'paid_at',
+        'stock_deducted_at',
     ];
 
     protected function casts(): array
@@ -27,6 +28,7 @@ class Order extends Model
             'subtotal' => 'decimal:2',
             'total' => 'decimal:2',
             'paid_at' => 'datetime',
+            'stock_deducted_at' => 'datetime',
         ];
     }
 
