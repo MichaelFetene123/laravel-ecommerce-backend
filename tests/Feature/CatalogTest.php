@@ -274,3 +274,57 @@ test('creating a product with a subcategory saves it under both the subcategory 
     expect(collect(getJson("/api/products?category_id={$unrelated->id}")->json('data'))->pluck('id')->all())
         ->not->toContain($productId);
 });
+
+test('hiding a subcategory hides its products from both the subcategory and root category on storefront', function () {
+    $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+    $root = Category::factory()->create(['name' => 'Body Care & Lotions', 'is_active' => true]);
+    $sub = Category::factory()->create([
+        'name' => 'Body Cream Scrubs',
+        'parent_id' => $root->id,
+        'is_active' => true,
+    ]);
+
+    \Pest\Laravel\actingAs($admin, 'sanctum');
+
+    $created = \Pest\Laravel\postJson('/api/admin/products', [
+        'title' => 'Sugar Whipped Scrub',
+        'category_id' => $sub->id,
+        'price' => 800,
+        'stock_quantity' => 5,
+        'is_active' => true,
+    ])->assertCreated();
+
+    $productId = $created->json('data.id');
+    $slug = $created->json('data.slug');
+
+    // Visible initially under root, subcategory, all products, and detail
+    expect(collect(getJson("/api/products?category_id={$root->id}")->json('data'))->pluck('id')->all())
+        ->toContain($productId);
+    expect(collect(getJson("/api/products?category_id={$sub->id}")->json('data'))->pluck('id')->all())
+        ->toContain($productId);
+    getJson("/api/products/{$slug}")->assertOk();
+
+    // Hide the subcategory
+    \Pest\Laravel\putJson("/api/admin/categories/{$sub->id}", [
+        'name' => $sub->name,
+        'is_active' => false,
+    ])->assertOk();
+
+    // Hidden from root category, subcategory, all products, and detail
+    expect(collect(getJson("/api/products?category_id={$root->id}")->json('data'))->pluck('id')->all())
+        ->not->toContain($productId);
+    expect(collect(getJson("/api/products?category_id={$sub->id}")->json('data'))->pluck('id')->all())
+        ->not->toContain($productId);
+    expect(collect(getJson('/api/products')->json('data'))->pluck('id')->all())
+        ->not->toContain($productId);
+    getJson("/api/products/{$slug}")->assertNotFound();
+
+    // Re-activate the subcategory -> visible again
+    \Pest\Laravel\putJson("/api/admin/categories/{$sub->id}", [
+        'name' => $sub->name,
+        'is_active' => true,
+    ])->assertOk();
+
+    expect(collect(getJson("/api/products?category_id={$root->id}")->json('data'))->pluck('id')->all())
+        ->toContain($productId);
+});

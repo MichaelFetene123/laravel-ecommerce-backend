@@ -38,7 +38,11 @@ class ProductController extends Controller
     {
         $product = $this->catalogCache->getProductBySlug($slug);
 
-        if (! $product || ! $product->is_active) {
+        $isCategoryVisible = $product?->category !== null
+            && $product->category->is_active
+            && ($product->category->parent_id === null || ($product->category->parent?->is_active ?? false));
+
+        if (! $product || ! $product->is_active || ! $isCategoryVisible) {
             abort(404);
         }
 

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -71,5 +72,23 @@ class Product extends Model
     public function defaultVariant(): HasOne
     {
         return $this->hasOne(ProductVariant::class)->where('is_default', true);
+    }
+
+    /**
+     * Scope products that are active and belong to an active category (and active parent category if nested).
+     */
+    public function scopeVisibleOnStorefront(Builder $query): Builder
+    {
+        return $query
+            ->where('is_active', true)
+            ->whereHas('category', function (Builder $categoryQuery) {
+                $categoryQuery
+                    ->where('is_active', true)
+                    ->where(function (Builder $parentCheck) {
+                        $parentCheck
+                            ->whereNull('parent_id')
+                            ->orWhereHas('parent', fn (Builder $parentQuery) => $parentQuery->where('is_active', true));
+                    });
+            });
     }
 }

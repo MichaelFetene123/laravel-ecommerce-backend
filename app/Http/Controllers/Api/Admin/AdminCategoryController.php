@@ -4,12 +4,17 @@ namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Category;
+use App\Services\CatalogCacheService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
 class AdminCategoryController extends Controller
 {
+    public function __construct(
+        protected CatalogCacheService $catalogCache
+    ) {}
+
     /**
      * List all categories (including inactive and subcategories) with parent and usage counts.
      */
@@ -133,6 +138,8 @@ class AdminCategoryController extends Controller
         }
 
         $category->update($validated);
+        $this->catalogCache->flushCategory($category);
+        $this->catalogCache->flushProducts();
         $category->load('parent:id,name,slug')->loadCount(['assignedProducts as products_count', 'children']);
 
         return response()->json([
@@ -183,6 +190,8 @@ class AdminCategoryController extends Controller
         }
 
         $category->delete();
+        $this->catalogCache->flushCategory($category);
+        $this->catalogCache->flushProducts();
 
         return response()->json([
             'message' => 'Category deleted successfully.',

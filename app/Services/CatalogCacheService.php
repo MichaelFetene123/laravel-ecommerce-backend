@@ -119,7 +119,7 @@ class CatalogCacheService
             ttl: self::DEFAULT_PRODUCT_TTL,
             callback: function () use ($filters, $page, $perPage) {
                 $query = Product::query()
-                    ->where('is_active', true)
+                    ->visibleOnStorefront()
                     ->with(['category', 'defaultVariant', 'variants', 'images']);
 
                 if (! empty($filters['category_id'])) {
@@ -155,7 +155,7 @@ class CatalogCacheService
             tags: [self::TAG_CATALOG, self::TAG_PRODUCTS],
             ttl: self::DEFAULT_PRODUCT_TTL,
             callback: fn () => Product::query()
-                ->where('is_active', true)
+                ->visibleOnStorefront()
                 ->with(['category', 'defaultVariant', 'variants', 'images'])
                 ->limit($limit)
                 ->get()
@@ -175,7 +175,7 @@ class CatalogCacheService
             ttl: self::DEFAULT_PRODUCT_TTL,
             callback: fn () => Product::query()
                 ->with([
-                    'category',
+                    'category.parent',
                     'images',
                     'defaultVariant.attributeValues.attribute',
                     'variants.attributeValues.attribute',
@@ -198,7 +198,7 @@ class CatalogCacheService
             ttl: self::DEFAULT_PRODUCT_TTL,
             callback: fn () => Product::query()
                 ->with([
-                    'category',
+                    'category.parent',
                     'images',
                     'defaultVariant.attributeValues.attribute',
                     'variants.attributeValues.attribute',
