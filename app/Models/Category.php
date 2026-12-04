@@ -40,4 +40,9 @@ class Category extends Model
     {
         return $this->hasMany(Product::class);
     }
+
+    public function assignedProducts()
+    {
+        return $this->belongsToMany(Product::class);
+    }
 }

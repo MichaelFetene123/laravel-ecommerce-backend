@@ -17,7 +17,7 @@ class AdminCategoryController extends Controller
     {
         $categories = Category::query()
             ->with('parent:id,name,slug')
-            ->withCount(['products', 'children'])
+            ->withCount(['assignedProducts as products_count', 'children'])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
@@ -63,7 +63,7 @@ class AdminCategoryController extends Controller
             'sort_order' => $validated['sort_order'] ?? 0,
         ]);
 
-        $category->load('parent:id,name,slug')->loadCount(['products', 'children']);
+        $category->load('parent:id,name,slug')->loadCount(['assignedProducts as products_count', 'children']);
 
         return response()->json([
             'message' => 'Category created successfully.',
@@ -133,7 +133,7 @@ class AdminCategoryController extends Controller
         }
 
         $category->update($validated);
-        $category->load('parent:id,name,slug')->loadCount(['products', 'children']);
+        $category->load('parent:id,name,slug')->loadCount(['assignedProducts as products_count', 'children']);
 
         return response()->json([
             'message' => 'Category updated successfully.',
@@ -170,7 +170,7 @@ class AdminCategoryController extends Controller
     {
         $category = Category::findOrFail($id);
 
-        if ($category->products()->exists()) {
+        if ($category->products()->exists() || $category->assignedProducts()->exists()) {
             return response()->json([
                 'message' => 'Cannot delete a category with assigned products. Reassign products first.',
             ], 422);

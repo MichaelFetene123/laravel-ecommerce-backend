@@ -42,7 +42,7 @@ class AdminProductController extends Controller
         $perPage = min((int) $request->query('per_page', 15), 100);
 
         $query = Product::query()
-            ->with(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
+            ->with(['category.parent', 'category.children', 'categories', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         // Search by title, description, or SKU
         if ($search = trim((string) $request->query('search', ''))) {
@@ -56,9 +56,13 @@ class AdminProductController extends Controller
             });
         }
 
-        // Category filter
+        // Category filter (includes products assigned via parent/subcategory pivot)
         if ($categoryId = $request->query('category_id')) {
-            $query->where('category_id', (int) $categoryId);
+            $catId = (int) $categoryId;
+            $query->where(function ($q) use ($catId) {
+                $q->where('category_id', $catId)
+                    ->orWhereHas('categories', fn ($cq) => $cq->where('categories.id', $catId));
+            });
         }
 
         // Status filter: 'all', 'active', 'inactive'
