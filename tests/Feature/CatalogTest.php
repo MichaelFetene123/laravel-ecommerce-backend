@@ -193,3 +193,84 @@ test('public product show endpoint returns 404 for inactive product', function (
     getJson('/api/products/inactive-product')
         ->assertNotFound();
 });
+
+test('filtering products by parent category includes products assigned to its subcategories', function () {
+    $parent = Category::factory()->create(['name' => 'Skincare', 'is_active' => true]);
+    $child = Category::factory()->create([
+        'name' => 'Serums',
+        'parent_id' => $parent->id,
+        'is_active' => true,
+    ]);
+    $other = Category::factory()->create(['name' => 'Fragrances', 'is_active' => true]);
+
+    $parentProduct = Product::factory()->create([
+        'category_id' => $parent->id,
+        'title' => 'Parent Cleanser',
+        'is_active' => true,
+    ]);
+    $childProduct = Product::factory()->create([
+        'category_id' => $child->id,
+        'title' => 'Vitamin C Serum',
+        'is_active' => true,
+    ]);
+    Product::factory()->create([
+        'category_id' => $other->id,
+        'title' => 'Oud Perfume',
+        'is_active' => true,
+    ]);
+
+    $parentResponse = getJson("/api/products?category_id={$parent->id}")
+        ->assertSuccessful();
+
+    $parentTitles = collect($parentResponse->json('data'))->pluck('title')->all();
+    expect($parentTitles)->toContain($parentProduct->title, $childProduct->title);
+    expect($parentTitles)->not->toContain('Oud Perfume');
+
+    $childResponse = getJson("/api/products?category_id={$child->id}")
+        ->assertSuccessful();
+
+    $childTitles = collect($childResponse->json('data'))->pluck('title')->all();
+    expect($childTitles)->toBe([$childProduct->title]);
+});
+
+test('creating a product with a subcategory saves it under both the subcategory and its direct parent only', function () {
+    $admin = \App\Models\User::factory()->create(['role' => 'admin']);
+    $parent = Category::factory()->create(['name' => 'Skincare', 'is_active' => true]);
+    $selectedSub = Category::factory()->create([
+        'name' => 'Serums',
+        'parent_id' => $parent->id,
+        'is_active' => true,
+    ]);
+    $siblingSub = Category::factory()->create([
+        'name' => 'Cleansers',
+        'parent_id' => $parent->id,
+        'is_active' => true,
+    ]);
+    $unrelated = Category::factory()->create(['name' => 'Perfumes', 'is_active' => true]);
+
+    \Pest\Laravel\actingAs($admin, 'sanctum');
+
+    $response = \Pest\Laravel\postJson('/api/admin/products', [
+        'title' => 'Niacinamide Glow Serum',
+        'category_id' => $selectedSub->id,
+        'price' => 1200,
+        'stock_quantity' => 15,
+        'is_active' => true,
+    ])->assertCreated();
+
+    $productId = $response->json('data.id');
+    $assignedCategoryIds = Product::findOrFail($productId)->categories()->pluck('categories.id')->all();
+
+    expect($assignedCategoryIds)->toContain($selectedSub->id, $parent->id);
+    expect($assignedCategoryIds)->not->toContain($siblingSub->id, $unrelated->id);
+
+    // Storefront filtering matches parent & selected subcategory, not sibling or unrelated
+    expect(collect(getJson("/api/products?category_id={$parent->id}")->json('data'))->pluck('id')->all())
+        ->toContain($productId);
+    expect(collect(getJson("/api/products?category_id={$selectedSub->id}")->json('data'))->pluck('id')->all())
+        ->toContain($productId);
+    expect(collect(getJson("/api/products?category_id={$siblingSub->id}")->json('data'))->pluck('id')->all())
+        ->not->toContain($productId);
+    expect(collect(getJson("/api/products?category_id={$unrelated->id}")->json('data'))->pluck('id')->all())
+        ->not->toContain($productId);
+});

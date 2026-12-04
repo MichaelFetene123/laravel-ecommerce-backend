@@ -123,7 +123,12 @@ class CatalogCacheService
                     ->with(['category', 'defaultVariant', 'variants', 'images']);
 
                 if (! empty($filters['category_id'])) {
-                    $query->where('category_id', $filters['category_id']);
+                    $categoryId = (int) $filters['category_id'];
+                    $query->where(function ($q) use ($categoryId) {
+                        $q->where('category_id', $categoryId)
+                            ->orWhereHas('categories', fn ($catQuery) => $catQuery->where('categories.id', $categoryId))
+                            ->orWhereHas('category', fn ($catQuery) => $catQuery->where('parent_id', $categoryId));
+                    });
                 }
 
                 if (! empty($filters['search'])) {

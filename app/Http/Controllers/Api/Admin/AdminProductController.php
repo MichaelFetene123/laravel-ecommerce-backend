@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Category;
 use App\Models\Product;
 use App\Models\ProductImage;
 use App\Models\ProductVariant;
@@ -232,6 +233,8 @@ class AdminProductController extends Controller
                 'meta_description' => $resolvedMetaDescription,
             ]);
 
+            $this->syncProductCategories($product, (int) $validated['category_id']);
+
             $resolvedSku = filled($validated['sku'] ?? null)
                 ? strtoupper(trim((string) $validated['sku']))
                 : $this->generateUniqueSku($validated['title']);
@@ -284,7 +287,7 @@ class AdminProductController extends Controller
 
         $this->catalogCache->flushProduct($product);
 
-        $product->load(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
+        $product->load(['category.parent', 'category.children', 'categories', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         return response()->json([
             'message' => 'Product created successfully.',
@@ -361,6 +364,10 @@ class AdminProductController extends Controller
                 $product->update($productData);
             }
 
+            if (array_key_exists('category_id', $validated)) {
+                $this->syncProductCategories($product, (int) $validated['category_id']);
+            }
+
             // Update default variant
             $variantData = [];
             if (isset($validated['sku'])) {
@@ -405,7 +412,7 @@ class AdminProductController extends Controller
 
         $this->catalogCache->flushProduct($product);
 
-        $product->load(['category.parent', 'category.children', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
+        $product->load(['category.parent', 'category.children', 'categories', 'defaultVariant.attributeValues.attribute', 'variants.attributeValues.attribute', 'images']);
 
         return response()->json([
             'message' => 'Product updated successfully.',
@@ -621,5 +628,20 @@ class AdminProductController extends Controller
             'message' => 'Images reordered successfully.',
             'data' => $product->images()->get(),
         ]);
+    }
+
+    /**
+     * Sync product categories to the selected category and its direct parent only.
+     */
+    protected function syncProductCategories(Product $product, int $selectedCategoryId): void
+    {
+        $selectedCategory = Category::find($selectedCategoryId);
+        $categoryIds = [$selectedCategoryId];
+
+        if ($selectedCategory && $selectedCategory->parent_id) {
+            $categoryIds[] = (int) $selectedCategory->parent_id;
+        }
+
+        $product->categories()->sync(array_values(array_unique($categoryIds)));
     }
 }
