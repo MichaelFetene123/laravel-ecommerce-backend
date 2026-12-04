@@ -198,23 +198,10 @@ class AdminProductController extends Controller
         ]);
 
         $product = DB::transaction(function () use ($validated, $request) {
-            // Generate slug if omitted, or sanitize provided slug
-            $slug = ! empty($validated['slug'])
-                ? Str::slug($validated['slug'])
-                : Str::slug($validated['title']);
-
-            // Fallback if slug becomes empty (e.g. non-latin / special characters only)
-            if (empty($slug)) {
-                $slug = 'product-'.time();
-            }
-
-            // Ensure unique slug
-            $originalSlug = $slug;
-            $count = 1;
-            while (Product::where('slug', $slug)->exists()) {
-                $slug = "{$originalSlug}-{$count}";
-                $count++;
-            }
+            $slugSource = ! empty($validated['slug'])
+                ? (string) $validated['slug']
+                : (string) $validated['title'];
+            $slug = $this->generateUniqueSlug($slugSource);
 
             $resolvedMetaTitle = filled($validated['meta_title'] ?? null)
                 ? trim((string) $validated['meta_title'])
@@ -314,7 +301,7 @@ class AdminProductController extends Controller
 
         $validated = $request->validate([
             'title' => ['sometimes', 'required', 'string', 'max:255'],
-            'slug' => ['sometimes', 'nullable', 'string', 'max:255', Rule::unique('products', 'slug')->ignore($product->id)],
+            'slug' => ['sometimes', 'nullable', 'string', 'max:255'],
             'category_id' => ['sometimes', 'required', 'integer', 'exists:categories,id'],
             'description' => ['nullable', 'string'],
             'is_active' => ['boolean'],
@@ -352,8 +339,12 @@ class AdminProductController extends Controller
                     : null;
             }
 
-            if (isset($validated['slug'])) {
-                $productData['slug'] = Str::slug($validated['slug']);
+            $titleChanged = array_key_exists('title', $validated) && $validated['title'] !== $product->title;
+
+            if (array_key_exists('slug', $validated) && filled($validated['slug'])) {
+                $productData['slug'] = $this->generateUniqueSlug((string) $validated['slug'], $product->id);
+            } elseif ($titleChanged) {
+                $productData['slug'] = $this->generateUniqueSlug((string) $validated['title'], $product->id);
             }
 
             if ($request->has('is_active')) {
@@ -376,6 +367,8 @@ class AdminProductController extends Controller
             $variantData = [];
             if (isset($validated['sku'])) {
                 $variantData['sku'] = strtoupper(trim($validated['sku']));
+            } elseif ($titleChanged && $defaultVariant && str_starts_with((string) $defaultVariant->sku, 'SKU-')) {
+                $variantData['sku'] = $this->generateUniqueSku((string) $validated['title'], $defaultVariant->id);
             }
             if (isset($validated['price'])) {
                 $variantData['price'] = $validated['price'];
@@ -422,6 +415,32 @@ class AdminProductController extends Controller
             'message' => 'Product updated successfully.',
             'data' => $product,
         ]);
+    }
+
+    /**
+     * Generate a unique URL slug from a product title or custom slug.
+     */
+    protected function generateUniqueSlug(string $source, ?int $ignoreProductId = null): string
+    {
+        $base = Str::slug(trim($source));
+        if ($base === '') {
+            $base = 'product-'.time();
+        }
+
+        $candidate = $base;
+        $counter = 1;
+
+        while (
+            Product::query()
+                ->where('slug', $candidate)
+                ->when($ignoreProductId !== null, fn ($query) => $query->where('id', '!=', $ignoreProductId))
+                ->exists()
+        ) {
+            $candidate = "{$base}-{$counter}";
+            $counter++;
+        }
+
+        return $candidate;
     }
 
     /**

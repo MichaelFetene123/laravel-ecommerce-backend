@@ -422,3 +422,39 @@ test('admin can clear product description to null and invalidate storefront cach
     $storefront = getJson("/api/products/{$slug}")->assertOk();
     expect($storefront->json('description'))->toBeNull();
 });
+
+test('similar titles and title updates always produce unique slugs and SKUs without clashing', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Body Care']);
+
+    $first = postJson('/api/admin/products', [
+        'title' => 'Body Cream Scrubs Original',
+        'category_id' => $category->id,
+        'price' => 950,
+        'stock_quantity' => 10,
+    ])->assertCreated();
+
+    $second = postJson('/api/admin/products', [
+        'title' => 'Body Cream Scrubs Deluxe',
+        'category_id' => $category->id,
+        'price' => 1100,
+        'stock_quantity' => 10,
+    ])->assertCreated();
+
+    expect($first->json('data.slug'))->toBe('body-cream-scrubs-original');
+    expect($second->json('data.slug'))->toBe('body-cream-scrubs-deluxe');
+    expect($first->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCR');
+    expect($second->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCR-2');
+
+    // Updating second product to the exact same title as first must still yield unique slug & SKU
+    $updated = putJson('/api/admin/products/'.$second->json('data.id'), [
+        'title' => 'Body Cream Scrubs Original',
+    ])->assertOk();
+
+    expect($updated->json('data.slug'))->toBe('body-cream-scrubs-original-1');
+    expect($updated->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCR-2');
+    expect($updated->json('data.slug'))->not->toBe($first->json('data.slug'));
+    expect($updated->json('data.default_variant.sku'))->not->toBe($first->json('data.default_variant.sku'));
+});
