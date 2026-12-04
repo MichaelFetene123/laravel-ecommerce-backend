@@ -41,6 +41,16 @@ class AdminCategoryController extends Controller
             'sort_order' => ['sometimes', 'integer', 'min:0', 'max:9999'],
         ]);
 
+        $parentId = $validated['parent_id'] ?? null;
+        if ($parentId !== null) {
+            $parent = Category::find($parentId);
+            if ($parent && $parent->parent_id !== null) {
+                return response()->json([
+                    'message' => 'Subcategories can only be added under a root-level category.',
+                ], 422);
+            }
+        }
+
         $rawSlug = trim((string) ($validated['slug'] ?? ''));
         $slugSource = $rawSlug !== '' ? $rawSlug : $validated['name'];
 
@@ -81,6 +91,16 @@ class AdminCategoryController extends Controller
             $validated['name'] = trim($validated['name']);
         }
 
+        $parentId = $validated['parent_id'] ?? null;
+        if ($parentId !== null) {
+            $parent = Category::find($parentId);
+            if ($parent && $parent->parent_id !== null) {
+                return response()->json([
+                    'message' => 'Subcategories can only be added under a root-level category.',
+                ], 422);
+            }
+        }
+
         $rawSlug = trim((string) ($validated['slug'] ?? ''));
         if ($rawSlug !== '') {
             $validated['slug'] = $this->generateUniqueSlug($rawSlug, $category->id);
@@ -95,6 +115,19 @@ class AdminCategoryController extends Controller
             if ($parentId === $category->id || $this->wouldCreateCycle($category->id, $parentId)) {
                 return response()->json([
                     'message' => 'A category cannot be assigned to itself or one of its subcategories.',
+                ], 422);
+            }
+
+            if ($category->children()->exists()) {
+                return response()->json([
+                    'message' => 'A category with subcategories must remain a root-level category.',
+                ], 422);
+            }
+
+            $parent = Category::find($parentId);
+            if ($parent && $parent->parent_id !== null) {
+                return response()->json([
+                    'message' => 'Subcategories can only be assigned under a root-level category.',
                 ], 422);
             }
         }
