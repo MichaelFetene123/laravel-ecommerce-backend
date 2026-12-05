@@ -36,6 +36,9 @@ class CheckoutController extends Controller
             'items' => ['required', 'array', 'min:1'],
             'items.*.product_variant_id' => ['required', 'integer', 'exists:product_variants,id'],
             'items.*.quantity' => ['required', 'integer', 'min:1'],
+            'items.*.selected_attributes' => ['nullable', 'array'],
+            'items.*.selected_attributes.*.attribute' => ['nullable', 'string', 'max:120'],
+            'items.*.selected_attributes.*.value' => ['required_with:items.*.selected_attributes', 'string', 'max:120'],
             'billing_address_id' => ['nullable', 'integer', 'exists:addresses,id'],
             'return_url' => ['nullable', 'url'],
             'first_name' => ['nullable', 'string', 'max:100'],
@@ -127,14 +130,10 @@ class CheckoutController extends Controller
                     $variant = $variants->get($item['product_variant_id']);
                     $lineTotal = round(((float) $variant->price) * $item['quantity'], 2);
 
-                    $attributesSnapshot = $variant->attributeValues
-                        ->map(fn ($av) => [
-                            'attribute' => $av->attribute?->name,
-                            'value' => $av->value,
-                        ])
-                        ->filter(fn ($entry) => ! empty($entry['value']))
-                        ->values()
-                        ->all();
+                    $attributesSnapshot = $this->resolveSelectedAttributesSnapshot(
+                        $variant,
+                        $item['selected_attributes'] ?? null
+                    );
 
                     OrderItem::create([
                         'order_id' => $order->id,
@@ -328,5 +327,59 @@ class CheckoutController extends Controller
                 'payment' => $payment?->fresh(),
             ], 200);
         }
+    }
+
+    /**
+     * Resolve the attribute snapshot for an order item, preferring the customer's explicit selection.
+     *
+     * @param  array<int, array{attribute?: string|null, value: string}>|null  $selectedAttributes
+     * @return array<int, array{attribute: string|null, value: string}>
+     */
+    protected function resolveSelectedAttributesSnapshot(ProductVariant $variant, ?array $selectedAttributes): array
+    {
+        if (! empty($selectedAttributes)) {
+            $resolved = [];
+
+            foreach ($selectedAttributes as $entry) {
+                $attrName = isset($entry['attribute']) ? trim((string) $entry['attribute']) : '';
+                $attrValue = trim((string) ($entry['value'] ?? ''));
+                if ($attrValue === '') {
+                    continue;
+                }
+
+                $matched = $variant->attributeValues->first(function ($av) use ($attrName, $attrValue) {
+                    $valueMatches = strcasecmp((string) $av->value, $attrValue) === 0;
+                    if (! $valueMatches) {
+                        return false;
+                    }
+
+                    if ($attrName === '') {
+                        return true;
+                    }
+
+                    return strcasecmp((string) ($av->attribute?->name ?? ''), $attrName) === 0;
+                });
+
+                if ($matched) {
+                    $resolved[] = [
+                        'attribute' => $matched->attribute?->name,
+                        'value' => $matched->value,
+                    ];
+                }
+            }
+
+            if (! empty($resolved)) {
+                return $resolved;
+            }
+        }
+
+        return $variant->attributeValues
+            ->map(fn ($av) => [
+                'attribute' => $av->attribute?->name,
+                'value' => $av->value,
+            ])
+            ->filter(fn ($entry) => ! empty($entry['value']))
+            ->values()
+            ->all();
     }
 }

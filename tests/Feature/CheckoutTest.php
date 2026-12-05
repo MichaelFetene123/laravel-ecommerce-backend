@@ -808,3 +808,53 @@ test('checkout maps dummy example.com email to valid domain for Chapa initializa
             && $request['email'] === 'seeded.user@gmail.com';
     });
 });
+
+test('checkout stores only the customer selected attribute value when variant has multiple options', function () {
+    $user = User::factory()->create();
+    $category = Category::factory()->create(['name' => 'Body Care']);
+    $product = Product::factory()->create([
+        'category_id' => $category->id,
+        'title' => 'Body Cream Scrubs',
+    ]);
+    $variant = ProductVariant::factory()->create([
+        'product_id' => $product->id,
+        'price' => 1200,
+        'stock_quantity' => 10,
+    ]);
+
+    $colorAttr = \App\Models\Attribute::create(['name' => 'Color', 'slug' => 'color']);
+    $silver = $colorAttr->values()->create(['value' => 'Silver', 'slug' => 'silver']);
+    $navy = $colorAttr->values()->create(['value' => 'Navy Blue', 'slug' => 'navy-blue']);
+    $silverBlack = $colorAttr->values()->create(['value' => 'Silver / Black', 'slug' => 'silver-black']);
+    $variant->attributeValues()->sync([$silver->id, $navy->id, $silverBlack->id]);
+
+    Http::fake([
+        'https://api.chapa.co/v1/transaction/initialize' => Http::response([
+            'status' => 'success',
+            'data' => [
+                'checkout_url' => 'https://checkout.chapa.co/checkout/payment/CHAPA-ATTR-TEST',
+            ],
+        ], 200),
+    ]);
+
+    actingAs($user, 'sanctum');
+
+    $response = postJson('/api/checkout', [
+        'items' => [
+            [
+                'product_variant_id' => $variant->id,
+                'quantity' => 1,
+                'selected_attributes' => [
+                    ['attribute' => 'Color', 'value' => 'Navy Blue'],
+                ],
+            ],
+        ],
+        'return_url' => 'http://localhost:3000/orders/success',
+    ])->assertCreated();
+
+    $orderItem = OrderItem::where('order_id', $response->json('order.id'))->firstOrFail();
+
+    expect($orderItem->variant_attributes_snapshot)->toBe([
+        ['attribute' => 'Color', 'value' => 'Navy Blue'],
+    ]);
+});
