@@ -62,7 +62,7 @@ class CheckoutController extends Controller
         $requestedItems = collect($validated['items']);
         $variantIds = $requestedItems->pluck('product_variant_id')->unique()->all();
 
-        $variants = ProductVariant::with('product')
+        $variants = ProductVariant::with(['product', 'attributeValues.attribute'])
             ->whereIn('id', $variantIds)
             ->get()
             ->keyBy('id');
@@ -127,11 +127,21 @@ class CheckoutController extends Controller
                     $variant = $variants->get($item['product_variant_id']);
                     $lineTotal = round(((float) $variant->price) * $item['quantity'], 2);
 
+                    $attributesSnapshot = $variant->attributeValues
+                        ->map(fn ($av) => [
+                            'attribute' => $av->attribute?->name,
+                            'value' => $av->value,
+                        ])
+                        ->filter(fn ($entry) => ! empty($entry['value']))
+                        ->values()
+                        ->all();
+
                     OrderItem::create([
                         'order_id' => $order->id,
                         'product_variant_id' => $variant->id,
                         'product_title_snapshot' => $variant->product?->title ?? 'Product',
                         'variant_sku_snapshot' => $variant->sku,
+                        'variant_attributes_snapshot' => ! empty($attributesSnapshot) ? $attributesSnapshot : null,
                         'unit_price_snapshot' => $variant->price,
                         'quantity' => $item['quantity'],
                         'line_total' => $lineTotal,

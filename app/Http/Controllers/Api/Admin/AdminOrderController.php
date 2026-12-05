@@ -24,7 +24,7 @@ class AdminOrderController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = Order::query()
-            ->with(['user:id,name,email,phone', 'billingAddress', 'items', 'payments'])
+            ->with(['user:id,name,email,phone', 'billingAddress', 'items.variant.attributeValues.attribute', 'payments'])
             ->latest();
 
         if ($status !== '' && $status !== 'all') {
@@ -69,7 +69,7 @@ class AdminOrderController extends Controller
                     $query->orWhere('id', (int) $orderNumber);
                 }
             })
-            ->with(['user:id,name,email,phone', 'billingAddress', 'items.variant', 'payments'])
+            ->with(['user:id,name,email,phone', 'billingAddress', 'items.variant.attributeValues.attribute', 'payments'])
             ->firstOrFail();
 
         return response()->json($order);
@@ -97,7 +97,7 @@ class AdminOrderController extends Controller
             $this->orderStockService->deductStockForPaidOrder($order);
         }
 
-        $order->refresh()->load(['user:id,name,email,phone', 'billingAddress', 'items', 'payments']);
+        $order->refresh()->load(['user:id,name,email,phone', 'billingAddress', 'items.variant.attributeValues.attribute', 'payments']);
 
         return response()->json([
             'message' => 'Order status updated successfully.',

@@ -14,6 +14,7 @@ class OrderItem extends Model
         'product_variant_id',
         'product_title_snapshot',
         'variant_sku_snapshot',
+        'variant_attributes_snapshot',
         'unit_price_snapshot',
         'quantity',
         'line_total',
@@ -22,6 +23,7 @@ class OrderItem extends Model
     protected function casts(): array
     {
         return [
+            'variant_attributes_snapshot' => 'array',
             'unit_price_snapshot' => 'decimal:2',
             'line_total' => 'decimal:2',
         ];
