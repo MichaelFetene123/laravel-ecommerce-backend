@@ -19,7 +19,14 @@ class AdminCustomerController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = User::query()
-            ->select(['id', 'name', 'email', 'phone', 'role', 'created_at'])
+            ->select(['id', 'name', 'email', 'phone', 'role', 'email_verified_at', 'created_at', 'updated_at'])
+            ->with([
+                'addresses',
+                'orders' => fn ($q) => $q
+                    ->select(['id', 'user_id', 'order_number', 'status', 'total', 'currency', 'paid_at', 'created_at'])
+                    ->latest()
+                    ->limit(5),
+            ])
             ->withCount('orders')
             ->withSum(
                 ['orders as total_spent' => fn ($q) => $q->whereIn('status', ['paid', 'completed'])],
