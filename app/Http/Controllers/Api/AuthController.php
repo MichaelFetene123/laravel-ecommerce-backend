@@ -105,13 +105,49 @@ class AuthController extends Controller
         $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'string', 'email', 'max:255', 'unique:users'],
+            'phone' => [
+                'required',
+                'string',
+                'max:30',
+                function (string $attribute, mixed $value, \Closure $fail): void {
+                    $raw = trim((string) $value);
+                    if (! preg_match('/^[0-9+\-\s()]+$/', $raw)) {
+                        $fail('Phone number may only contain digits, spaces, +, -, and parentheses.');
+
+                        return;
+                    }
+
+                    $normalized = preg_replace('/[\s\-()]+/', '', $raw) ?? '';
+                    if (preg_match('/^0[79]\d{8}$/', $normalized)) {
+                        $normalized = '+251'.substr($normalized, 1);
+                    }
+
+                    if (! preg_match('/^\+[1-9]/', $normalized)) {
+                        $fail('Enter an Ethiopian number (e.g. 0911121314) or include a country code (e.g. +251 911 121 314).');
+
+                        return;
+                    }
+
+                    if (! preg_match('/^\+[1-9]\d{7,14}$/', $normalized)) {
+                        $fail('Enter a valid Ethiopian number (e.g. 0911121314) or international number (8-15 digits).');
+                    }
+                },
+            ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'device_name' => ['nullable', 'string'],
+        ], [
+            'phone.required' => 'Phone number is required.',
         ]);
 
+        $normalizedPhone = preg_replace('/[\s\-()]+/', '', trim((string) $request->phone)) ?? '';
+        if (preg_match('/^0[79]\d{8}$/', $normalizedPhone)) {
+            $normalizedPhone = '+251'.substr($normalizedPhone, 1);
+        }
+
         $user = User::create([
-            'name' => $request->name,
-            'email' => $request->email,
+            'name' => trim((string) $request->name),
+            'email' => trim((string) $request->email),
+            'phone' => $normalizedPhone,
             'password' => Hash::make($request->password),
         ]);
 

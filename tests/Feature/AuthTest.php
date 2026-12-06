@@ -214,3 +214,62 @@ test('authenticated customer or admin can update their password via account endp
     $admin->refresh();
     expect(Hash::check('AdminPass2!', $admin->password))->toBeTrue();
 });
+
+test('user registration requires a valid phone number with country code and stores it normalized', function () {
+    // Missing phone
+    postJson('/api/register', [
+        'name' => 'No Phone User',
+        'email' => 'nophone@example.com',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['phone']);
+
+    // Invalid local number (too short / invalid prefix)
+    postJson('/api/register', [
+        'name' => 'Bad Local Phone User',
+        'email' => 'badlocal@example.com',
+        'phone' => '091122',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['phone']);
+
+    // Ethiopian 09... local format -> accepted and normalized to +251...
+    $ethiopiaResponse = postJson('/api/register', [
+        'name' => 'Abebe Kebede',
+        'email' => 'abebe.eth@example.com',
+        'phone' => '0911121314',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertCreated();
+
+    $ethiopiaResponse->assertJsonPath('data.phone', '+251911121314');
+
+    // Too short / invalid digits
+    postJson('/api/register', [
+        'name' => 'Short Phone User',
+        'email' => 'shortphone@example.com',
+        'phone' => '+251123',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['phone']);
+
+    // Valid international phone with formatting -> stored normalized
+    $response = postJson('/api/register', [
+        'name' => 'Selamawit Bekele',
+        'email' => 'selam@example.com',
+        'phone' => '+251 911 223 344',
+        'password' => 'Password123!',
+        'password_confirmation' => 'Password123!',
+    ])->assertCreated();
+
+    $response->assertJsonPath('data.phone', '+251911223344');
+
+    $user = User::where('email', 'selam@example.com')->firstOrFail();
+    expect($user->phone)->toBe('+251911223344');
+});
