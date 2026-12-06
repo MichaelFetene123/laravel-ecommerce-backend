@@ -25,9 +25,4 @@ class ProductObserver
     {
         $this->catalogCache->flushProduct($product);
     }
-
-    public function restored(Product $product): void
-    {
-        $this->catalogCache->flushProduct($product);
-    }
 }

@@ -25,9 +25,4 @@ class CategoryObserver
     {
         $this->catalogCache->flushCategory($category);
     }
-
-    public function restored(Category $category): void
-    {
-        $this->catalogCache->flushCategory($category);
-    }
 }

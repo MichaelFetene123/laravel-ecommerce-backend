@@ -4,7 +4,6 @@ namespace App\Services;
 
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\File;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class ImageUploadService
@@ -136,18 +135,5 @@ class ImageUploadService
         }
 
         return $clientExt === $trustedExtension ? $clientExt : $trustedExtension;
-    }
-
-    /**
-     * Generate a collision-resistant, cryptographically random, clean filename.
-     */
-    protected function generateUniqueFilename(string $extension): string
-    {
-        return sprintf(
-            'prod_%s_%s.%s',
-            date('Ymd_His'),
-            Str::random(16),
-            $extension
-        );
     }
 }

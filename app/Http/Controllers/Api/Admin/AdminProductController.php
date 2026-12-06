@@ -24,16 +24,6 @@ class AdminProductController extends Controller
     ) {}
 
     /**
-     * Get all available attributes with their values.
-     */
-    public function attributes(): JsonResponse
-    {
-        return response()->json([
-            'data' => $this->catalogCache->getAllAttributesWithValues(),
-        ]);
-    }
-
-    /**
      * Display a listing of products with admin filters, search, sorting, and pagination.
      */
     public function index(Request $request): JsonResponse

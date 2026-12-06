@@ -1,7 +1,6 @@
 <?php
 
 use App\Http\Controllers\Api\AddressController;
-use App\Http\Controllers\Api\Admin\AdminAccountController;
 use App\Http\Controllers\Api\Admin\AdminAttributeController;
 use App\Http\Controllers\Api\Admin\AdminCategoryController;
 use App\Http\Controllers\Api\Admin\AdminChunkedUploadController;
@@ -101,9 +100,6 @@ Route::middleware('auth:sanctum')->group(function () {
         Route::post('/uploads/init', [AdminChunkedUploadController::class, 'init'])->name('api.admin.uploads.init');
         Route::post('/uploads/{uploadId}/chunk', [AdminChunkedUploadController::class, 'chunk'])->name('api.admin.uploads.chunk');
         Route::post('/uploads/{uploadId}/complete', [AdminChunkedUploadController::class, 'complete'])->name('api.admin.uploads.complete');
-
-        // Admin Account Security
-        Route::put('/account/password', [AdminAccountController::class, 'updatePassword'])->name('api.admin.account.password');
 
         // Admin Orders
         Route::get('/orders', [AdminOrderController::class, 'index'])->name('api.admin.orders.index');

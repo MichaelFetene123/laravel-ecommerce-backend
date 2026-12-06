@@ -1,6 +1,8 @@
 <?php
 
 use App\Jobs\ProcessPaidOrder;
+use App\Models\Address;
+use App\Models\Attribute;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -123,6 +125,7 @@ test('authenticated user can checkout and initialize chapa payment', function ()
 
     Http::assertSent(function ($request) {
         $description = $request['customization']['description'] ?? '';
+
         return ! str_contains($description, '#') && preg_match('/^[a-zA-Z0-9\-_ .]+$/', $description);
     });
 });
@@ -310,7 +313,10 @@ test('ProcessPaidOrder job decrements variant stock correctly', function () {
     ]);
 
     $user = User::factory()->create();
-    $order = Order::factory()->create(['user_id' => $user->id]);
+    $order = Order::factory()->create([
+        'user_id' => $user->id,
+        'status' => 'paid',
+    ]);
 
     OrderItem::factory()->create([
         'order_id' => $order->id,
@@ -586,6 +592,7 @@ test('checkout embeds tx_ref and order_number in return_url sent to Chapa', func
 
     Http::assertSent(function ($request) use ($txRef, $orderNumber) {
         $returnUrl = $request['return_url'] ?? '';
+
         return str_contains($returnUrl, "tx_ref={$txRef}") && str_contains($returnUrl, "order_number={$orderNumber}");
     });
 });
@@ -701,7 +708,7 @@ test('verification returns 404 when no reference and no pending order exists', f
 test('checkout succeeds with valid user billing_address_id and associates it with order', function () {
     /** @var User $user */
     $user = User::factory()->create();
-    $address = \App\Models\Address::factory()->create(['user_id' => $user->id]);
+    $address = Address::factory()->create(['user_id' => $user->id]);
 
     $category = Category::factory()->create();
     $product = Product::factory()->create(['category_id' => $category->id]);
@@ -744,7 +751,7 @@ test('checkout fails with 422 if billing_address_id belongs to another user', fu
     $user1 = User::factory()->create();
     /** @var User $user2 */
     $user2 = User::factory()->create();
-    $otherUserAddress = \App\Models\Address::factory()->create(['user_id' => $user2->id]);
+    $otherUserAddress = Address::factory()->create(['user_id' => $user2->id]);
 
     $category = Category::factory()->create();
     $product = Product::factory()->create(['category_id' => $category->id]);
@@ -822,7 +829,7 @@ test('checkout stores only the customer selected attribute value when variant ha
         'stock_quantity' => 10,
     ]);
 
-    $colorAttr = \App\Models\Attribute::create(['name' => 'Color', 'slug' => 'color']);
+    $colorAttr = Attribute::create(['name' => 'Color', 'slug' => 'color']);
     $silver = $colorAttr->values()->create(['value' => 'Silver', 'slug' => 'silver']);
     $navy = $colorAttr->values()->create(['value' => 'Navy Blue', 'slug' => 'navy-blue']);
     $silverBlack = $colorAttr->values()->create(['value' => 'Silver / Black', 'slug' => 'silver-black']);
