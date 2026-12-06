@@ -19,7 +19,7 @@ class AdminPaymentController extends Controller
         $search = trim((string) $request->query('search', ''));
 
         $query = Payment::query()
-            ->with(['order:id,order_number,user_id,status,currency', 'order.user:id,name,email'])
+            ->with(['order:id,order_number,user_id,status,currency', 'order.user:id,name,email,phone'])
             ->latest();
 
         if ($status !== '' && $status !== 'all') {
