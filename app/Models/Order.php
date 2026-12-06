@@ -2,12 +2,14 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Prunable;
 
 class Order extends Model
 {
-    use HasFactory;
+    use HasFactory, Prunable;
 
     protected $fillable = [
         'user_id',
@@ -55,5 +57,21 @@ class Order extends Model
     public function isPaid(): bool
     {
         return $this->status === 'paid' || $this->status === 'completed';
+    }
+
+    /**
+     * Get the prunable model query for stale unpaid/abandoned orders.
+     * Paid and completed orders are never pruned.
+     */
+    public function prunable(): Builder
+    {
+        $days = max(1, (int) config('orders.stale_prune_days', 30));
+
+        return static::query()
+            ->whereIn('status', ['pending', 'failed', 'cancelled'])
+            ->whereNull('paid_at')
+            ->whereNull('stock_deducted_at')
+            ->where('created_at', '<=', now()->subDays($days))
+            ->whereDoesntHave('payments', fn (Builder $query) => $query->where('status', 'success'));
     }
 }
