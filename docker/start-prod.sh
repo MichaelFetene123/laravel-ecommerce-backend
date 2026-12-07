@@ -10,6 +10,9 @@ sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-
 
 # Ensure runtime and mounted volume directories exist and are writable by Apache
 mkdir -p storage/app/public storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache public/uploads
+if [ -d /usr/local/share/seed-uploads ]; then
+  cp -rn /usr/local/share/seed-uploads/. public/uploads/ || true
+fi
 chown -R www-data:www-data storage bootstrap/cache public/uploads
 
 if [ ! -L public/storage ]; then

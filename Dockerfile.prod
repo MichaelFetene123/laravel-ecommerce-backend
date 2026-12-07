@@ -57,7 +57,8 @@ COPY docker/start-prod.sh /usr/local/bin/start-prod.sh
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
     && sed -i 's/\r$//' /usr/local/bin/start-prod.sh \
     && chmod +x /usr/local/bin/start-prod.sh \
-    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache public/uploads \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache public/uploads /usr/local/share/seed-uploads \
+    && cp -a public/uploads/. /usr/local/share/seed-uploads/ || true \
     && chown -R www-data:www-data storage bootstrap/cache public/uploads
 
 EXPOSE 8080
