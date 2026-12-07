@@ -1,0 +1,61 @@
+FROM php:8.3-apache
+
+WORKDIR /var/www/html
+
+# Install system dependencies & PHP extensions
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    curl \
+    git \
+    unzip \
+    zip \
+    libpng-dev \
+    libjpeg62-turbo-dev \
+    libwebp-dev \
+    libxml2-dev \
+    libonig-dev \
+    libicu-dev \
+    && pecl install redis \
+    && docker-php-ext-enable redis \
+    && docker-php-ext-configure gd --with-jpeg --with-webp \
+    && docker-php-ext-install pdo pdo_mysql mbstring exif pcntl bcmath intl opcache gd \
+    && a2enmod rewrite headers \
+    && rm -rf /var/lib/apt/lists/*
+
+# Point Apache DocumentRoot to Laravel's public/ directory
+ENV APACHE_DOCUMENT_ROOT=/var/www/html/public
+RUN sed -ri -e 's!/var/www/html!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/sites-available/*.conf \
+    && sed -ri -e 's!/var/www/!${APACHE_DOCUMENT_ROOT}!g' /etc/apache2/apache2.conf /etc/apache2/conf-available/*.conf
+
+# Production PHP & OPcache settings
+RUN { \
+      echo "opcache.enable=1"; \
+      echo "opcache.memory_consumption=256"; \
+      echo "opcache.interned_strings_buffer=16"; \
+      echo "opcache.max_accelerated_files=20000"; \
+      echo "opcache.validate_timestamps=0"; \
+      echo "opcache.revalidate_freq=0"; \
+      echo "opcache.save_comments=1"; \
+    } > /usr/local/etc/php/conf.d/docker-php-ext-opcache.ini \
+    && { \
+      echo "memory_limit=512M"; \
+      echo "upload_max_filesize=32M"; \
+      echo "post_max_size=32M"; \
+      echo "max_execution_time=120"; \
+      echo "max_input_time=120"; \
+    } > /usr/local/etc/php/conf.d/custom-php.ini
+
+COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
+
+# Install production PHP dependencies first for layer caching
+COPY composer.json composer.lock ./
+RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-interaction
+
+# Copy application source and finish autoloader optimization
+COPY . .
+RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
+    && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache public/uploads \
+    && chown -R www-data:www-data storage bootstrap/cache public/uploads
+
+EXPOSE 80
+
+CMD ["apache2-foreground"]

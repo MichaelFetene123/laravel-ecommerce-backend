@@ -1,7 +1,11 @@
 .git
 .env
+.env.*
 vendor
 node_modules
+tests
+database/database.sqlite
+storage/app/private/chunk_uploads/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
 storage/framework/views/*

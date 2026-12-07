@@ -66,7 +66,7 @@ class ChapaService
                 'first_name' => $data['first_name'],
                 'last_name' => $data['last_name'],
                 'tx_ref' => $data['tx_ref'],
-                'callback_url' => route('api.webhooks.chapa'),
+                'callback_url' => config('services.chapa.callback_url') ?: route('api.webhooks.chapa'),
                 'return_url' => $data['return_url'],
                 'customization' => [
                     'title' => 'Order Payment',
