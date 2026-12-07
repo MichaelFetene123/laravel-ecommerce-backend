@@ -1,2 +1,10 @@
 *
 !.gitignore
+!homepage/
+homepage/*
+!homepage/department-*.jpg
+!homepage/hero-banner.jpg
+!homepage/lookbook-*.jpg
+!products/
+products/*
+!products/seed-*.jpg
