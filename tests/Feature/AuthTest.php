@@ -273,3 +273,72 @@ test('user registration requires a valid phone number with country code and stor
     $user = User::where('email', 'selam@example.com')->firstOrFail();
     expect($user->phone)->toBe('+251911223344');
 });
+
+test('unauthenticated users cannot update profile', function () {
+    putJson('/api/account/profile', [
+        'name' => 'Test User',
+        'email' => 'test@example.com',
+        'phone' => '+251911121314',
+    ])->assertUnauthorized();
+});
+
+test('authenticated user can update profile name, email, and normalized phone without escalating role', function () {
+    /** @var User $user */
+    $user = User::factory()->create([
+        'name' => 'Original Name',
+        'email' => 'original@example.com',
+        'phone' => null,
+        'role' => 'customer',
+    ]);
+
+    $response = actingAs($user)
+        ->putJson('/api/account/profile', [
+            'name' => '  Updated Customer  ',
+            'email' => 'Updated@Example.com',
+            'phone' => '0911223344',
+            'role' => 'admin',
+        ]);
+
+    $response->assertSuccessful()
+        ->assertJson([
+            'message' => 'Profile updated successfully.',
+            'data' => [
+                'id' => $user->id,
+                'name' => 'Updated Customer',
+                'email' => 'updated@example.com',
+                'phone' => '+251911223344',
+                'role' => 'customer',
+            ],
+        ]);
+
+    $user->refresh();
+    expect($user->name)->toBe('Updated Customer')
+        ->and($user->email)->toBe('updated@example.com')
+        ->and($user->phone)->toBe('+251911223344')
+        ->and($user->role)->toBe('customer');
+
+    // Keeping same email and clearing phone succeeds
+    actingAs($user)
+        ->putJson('/api/account/profile', [
+            'name' => 'Updated Customer',
+            'email' => 'updated@example.com',
+            'phone' => '',
+        ])
+        ->assertSuccessful()
+        ->assertJsonPath('data.phone', null);
+});
+
+test('profile update validates name, unique email, and phone format', function () {
+    $otherUser = User::factory()->create(['email' => 'taken@example.com']);
+    /** @var User $user */
+    $user = User::factory()->create(['email' => 'me@example.com']);
+
+    actingAs($user)
+        ->putJson('/api/account/profile', [
+            'name' => 'A',
+            'email' => 'taken@example.com',
+            'phone' => '12345',
+        ])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['name', 'email', 'phone']);
+});

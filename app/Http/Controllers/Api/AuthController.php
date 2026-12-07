@@ -5,10 +5,12 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\User;
 use App\Services\PasswordService;
+use App\Support\PhoneNumber;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Laravel\Sanctum\PersonalAccessToken;
 
@@ -109,29 +111,7 @@ class AuthController extends Controller
                 'required',
                 'string',
                 'max:30',
-                function (string $attribute, mixed $value, \Closure $fail): void {
-                    $raw = trim((string) $value);
-                    if (! preg_match('/^[0-9+\-\s()]+$/', $raw)) {
-                        $fail('Phone number may only contain digits, spaces, +, -, and parentheses.');
-
-                        return;
-                    }
-
-                    $normalized = preg_replace('/[\s\-()]+/', '', $raw) ?? '';
-                    if (preg_match('/^0[79]\d{8}$/', $normalized)) {
-                        $normalized = '+251'.substr($normalized, 1);
-                    }
-
-                    if (! preg_match('/^\+[1-9]/', $normalized)) {
-                        $fail('Enter an Ethiopian number (e.g. 0911121314) or include a country code (e.g. +251 911 121 314).');
-
-                        return;
-                    }
-
-                    if (! preg_match('/^\+[1-9]\d{7,14}$/', $normalized)) {
-                        $fail('Enter a valid Ethiopian number (e.g. 0911121314) or international number (8-15 digits).');
-                    }
-                },
+                PhoneNumber::validationRule(),
             ],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'device_name' => ['nullable', 'string'],
@@ -139,10 +119,7 @@ class AuthController extends Controller
             'phone.required' => 'Phone number is required.',
         ]);
 
-        $normalizedPhone = preg_replace('/[\s\-()]+/', '', trim((string) $request->phone)) ?? '';
-        if (preg_match('/^0[79]\d{8}$/', $normalizedPhone)) {
-            $normalizedPhone = '+251'.substr($normalizedPhone, 1);
-        }
+        $normalizedPhone = PhoneNumber::normalize((string) $request->phone);
 
         $user = User::create([
             'name' => trim((string) $request->name),
@@ -173,6 +150,48 @@ class AuthController extends Controller
             'data' => $user,
             'message' => 'Registered successfully.',
         ], 201);
+    }
+
+    /**
+     * Update the authenticated user's profile details (name, email, phone).
+     */
+    public function updateProfile(Request $request): JsonResponse
+    {
+        /** @var User $user */
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'min:2', 'max:255'],
+            'email' => [
+                'required',
+                'string',
+                'email:rfc',
+                'max:255',
+                Rule::unique('users', 'email')->ignore($user->id),
+            ],
+            'phone' => [
+                'nullable',
+                'string',
+                'max:30',
+                PhoneNumber::validationRule(),
+            ],
+        ]);
+
+        $rawPhone = isset($validated['phone']) ? trim((string) $validated['phone']) : '';
+
+        $user->update([
+            'name' => trim((string) $validated['name']),
+            'email' => strtolower(trim((string) $validated['email'])),
+            'phone' => $rawPhone !== '' ? PhoneNumber::normalize($rawPhone) : null,
+        ]);
+
+        $user->refresh();
+
+        return response()->json([
+            'data' => $user,
+            'user' => $user,
+            'message' => 'Profile updated successfully.',
+        ]);
     }
 
     /**

@@ -42,6 +42,7 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('api.logout');
     Route::get('/me', [AuthController::class, 'me'])->name('api.me');
     Route::get('/user', [AuthController::class, 'me'])->name('api.user');
+    Route::match(['put', 'patch'], '/account/profile', [AuthController::class, 'updateProfile'])->name('api.account.profile');
     Route::put('/account/password', [AuthController::class, 'updatePassword'])->name('api.account.password');
     Route::get('/addresses', [AddressController::class, 'index'])->name('api.addresses.index');
     Route::post('/addresses', [AddressController::class, 'store'])->name('api.addresses.store');
