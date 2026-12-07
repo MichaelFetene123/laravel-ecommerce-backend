@@ -6,6 +6,11 @@ node_modules
 tests
 database/database.sqlite
 public/storage
+public/uploads/*
+!public/uploads/homepage
+!public/uploads/products
+public/uploads/products/*
+!public/uploads/products/seed-*.jpg
 storage/app/private/chunk_uploads/*
 storage/framework/cache/data/*
 storage/framework/sessions/*
