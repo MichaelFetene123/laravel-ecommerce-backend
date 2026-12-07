@@ -3,7 +3,8 @@ set -eu
 
 PORT="${PORT:-80}"
 
-# Bind Apache dynamically to Railway's injected PORT
+# Bind Apache dynamically to Railway's injected PORT and ensure only mpm_prefork is loaded
+rm -f /etc/apache2/mods-enabled/mpm_event.* /etc/apache2/mods-enabled/mpm_worker.*
 sed -ri "s/^Listen [0-9]+/Listen ${PORT}/" /etc/apache2/ports.conf
 sed -ri "s/<VirtualHost \*:[0-9]+>/<VirtualHost *:${PORT}>/" /etc/apache2/sites-available/000-default.conf
 
