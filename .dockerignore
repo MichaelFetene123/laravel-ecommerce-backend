@@ -5,6 +5,7 @@ vendor
 node_modules
 tests
 database/database.sqlite
+public/storage
 storage/app/private/chunk_uploads/*
 storage/framework/cache/data/*
 storage/framework/sessions/*

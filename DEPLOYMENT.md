@@ -1,8 +1,9 @@
 # Production Deployment Guide (`wendecosmetics.com`)
 
-This guide covers deploying `laravel-backend/` for **`wendecosmetics.com`** behind **Cloudflare**, supporting both:
-- **Option A — cPanel Shared/Managed Hosting** (Apache + PHP 8.3+ + MySQL)
-- **Option B — Docker Production Hosting** (VPS / container host using `Dockerfile.prod` + `docker-compose.prod.yml`)
+This guide covers deploying `laravel-backend/` for **`wendecosmetics.com`** behind **Cloudflare**, supporting:
+- **Option A — Railway Cloud Deployment** (`railway.toml` + `Dockerfile.prod` + `docker/start-prod.sh`)
+- **Option B — Docker Compose Production Hosting** (VPS / container host using `Dockerfile.prod` + `docker-compose.prod.yml`)
+- **Option C — cPanel Shared/Managed Hosting** (Apache + PHP 8.3+ + MySQL)
 
 > **Important Platform Compatibility Notes**
 > - **Cloudflare Workers / Pages cannot run PHP/Laravel directly.** Cloudflare acts as DNS, SSL/TLS, WAF, and reverse proxy in front of your origin server (`wendecosmetics.com`).
@@ -10,7 +11,23 @@ This guide covers deploying `laravel-backend/` for **`wendecosmetics.com`** behi
 
 ---
 
-## 1. Option A: cPanel Hosting (Recommended for Shared/Managed cPanel)
+## 0. Option A: Railway Cloud Deployment
+
+`railway.toml` automatically configures Railway to build **`Dockerfile.prod`**, run `php artisan migrate --force` as the pre-deploy command, and check `/up` for container health. `docker/start-prod.sh` dynamically binds Apache to Railway's injected `$PORT`, ensures mounted volume permissions, creates `public/storage` symlink if missing, and runs `php artisan optimize`.
+
+1. **Create Services in Railway:**
+   - **Deploy from GitHub Repo** -> select `laravel-ecommerce-backend`
+   - **+ Add -> Database -> MySQL** and **+ Add -> Database -> Redis**
+   - **+ Add -> Volume** -> mount on the backend service at `/var/www/html/public/uploads`
+2. **Set Variables** (Backend Service -> **Variables -> RAW Editor**):
+   - Copy values from `.env.production.example` (setting `DB_HOST=${{MySQL.MYSQLHOST}}`, `DB_PORT=${{MySQL.MYSQLPORT}}`, `DB_DATABASE=${{MySQL.MYSQLDATABASE}}`, `DB_USERNAME=${{MySQL.MYSQLUSER}}`, `DB_PASSWORD=${{MySQL.MYSQLPASSWORD}}`, `REDIS_HOST=${{Redis.REDISHOST}}`, `REDIS_PORT=${{Redis.REDISPORT}}`, `REDIS_PASSWORD=${{Redis.REDISPASSWORD}}`, `SESSION_DRIVER=redis`, `CACHE_STORE=redis`, `QUEUE_CONNECTION=redis`, plus `APP_KEY`, Chapa, and ImageKit secrets).
+   - No manual `PORT` override is needed (`docker/start-prod.sh` uses Railway's `$PORT` automatically).
+3. **Optional Background Worker & Scheduler:**
+   - Add a second service from the same repo with Custom Start Command `php artisan horizon` and a third with `php artisan schedule:work` if you want queued jobs and daily order pruning running continuously.
+
+---
+
+## 1. Option C: cPanel Hosting (Recommended for Shared/Managed cPanel)
 
 ### Server Requirements
 - **PHP:** `8.3+` via cPanel MultiPHP Manager

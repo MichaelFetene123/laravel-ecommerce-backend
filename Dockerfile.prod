@@ -52,10 +52,13 @@ RUN composer install --no-dev --no-scripts --no-autoloader --prefer-dist --no-in
 
 # Copy application source and finish autoloader optimization
 COPY . .
+COPY docker/start-prod.sh /usr/local/bin/start-prod.sh
 RUN composer dump-autoload --optimize --no-dev --classmap-authoritative \
+    && sed -i 's/\r$//' /usr/local/bin/start-prod.sh \
+    && chmod +x /usr/local/bin/start-prod.sh \
     && mkdir -p storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs bootstrap/cache public/uploads \
     && chown -R www-data:www-data storage bootstrap/cache public/uploads
 
-EXPOSE 80
+EXPOSE 8080
 
-CMD ["apache2-foreground"]
+CMD ["/usr/local/bin/start-prod.sh"]
