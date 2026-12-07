@@ -5,7 +5,7 @@ This guide covers deploying `laravel-backend/` for **`wendecosmetics.com`** behi
 - **Option B — Docker Production Hosting** (VPS / container host using `Dockerfile.prod` + `docker-compose.prod.yml`)
 
 > **Important Platform Compatibility Notes**
-> - **Cloudflare Workers / Pages cannot run PHP/Laravel directly.** Cloudflare acts as DNS, SSL/TLS, WAF, and reverse proxy in front of your origin server (`api.wendecosmetics.com`).
+> - **Cloudflare Workers / Pages cannot run PHP/Laravel directly.** Cloudflare acts as DNS, SSL/TLS, WAF, and reverse proxy in front of your origin server (`wendecosmetics.com`).
 > - **Standard cPanel shared hosting does not run Docker.** Use **Option A** on shared/managed cPanel, and **Option B** only on a VPS/cloud host with Docker Engine.
 
 ---
@@ -20,7 +20,7 @@ This guide covers deploying `laravel-backend/` for **`wendecosmetics.com`** behi
   - `upload_max_filesize = 32M` (admin chunked uploads send `<= 4MB` chunks; direct image uploads allow `<= 5MB`)
   - `post_max_size = 32M`
   - `max_execution_time = 120`
-- **Document Root:** Point `api.wendecosmetics.com` to **`<repo_path>/laravel-backend/public`** (never the project root, so `.env`, `vendor/`, and `storage/` remain private).
+- **Document Root:** Point `wendecosmetics.com` to **`<repo_path>/laravel-backend/public`** (never the project root, so `.env`, `vendor/`, and `storage/` remain private).
 - **Writable Directories:** `storage/`, `bootstrap/cache/`, and `public/uploads/` (`755` / `775`).
 
 ### Environment & Build Commands (cPanel Terminal / SSH)
@@ -31,7 +31,7 @@ This guide covers deploying `laravel-backend/` for **`wendecosmetics.com`** behi
    Verify these cPanel-safe defaults in `.env`:
    - `APP_ENV=production`
    - `APP_DEBUG=false`
-   - `APP_URL=https://api.wendecosmetics.com`
+   - `APP_URL=https://wendecosmetics.com`
    - `FRONTEND_URL=https://wendecosmetics.com`
    - `CORS_ALLOWED_ORIGINS=https://wendecosmetics.com,https://www.wendecosmetics.com`
    - `SANCTUM_STATEFUL_DOMAINS=wendecosmetics.com,www.wendecosmetics.com`
@@ -79,13 +79,12 @@ Use this on a VPS or container host (not shared cPanel). `Dockerfile` and `docke
 ## 3. Cloudflare Configuration (`wendecosmetics.com`)
 
 1. **DNS:**
-   - `wendecosmetics.com` & `www.wendecosmetics.com` -> your frontend host
-   - `api.wendecosmetics.com` -> your cPanel/VPS IP (Proxied / Orange Cloud)
+   - `wendecosmetics.com` & `www.wendecosmetics.com` -> your cPanel/VPS IP (Proxied / Orange Cloud)
 2. **SSL/TLS:** Set SSL/TLS encryption mode to **Full (strict)** (ensure AutoSSL or a Cloudflare Origin Certificate is installed on cPanel/origin).
 3. **Cache Rules (Bypass Dynamic API & Auth):**
-   - Create a Cache Rule to **Bypass cache** for `api.wendecosmetics.com/api/*` and `api.wendecosmetics.com/sanctum/csrf-cookie` so CSRF/Sanctum cookies, checkout verification, and `206` Range video streaming (`/api/media/videos/*`) are never cached at the edge.
+   - Create a Cache Rule to **Bypass cache** for `wendecosmetics.com/api/*` and `wendecosmetics.com/sanctum/csrf-cookie` so CSRF/Sanctum cookies, checkout verification, and `206` Range video streaming (`/api/media/videos/*`) are never cached at the edge.
 4. **Chapa Webhook Protection:**
-   - Ensure Cloudflare Bot Fight Mode / WAF does **not** challenge `POST https://api.wendecosmetics.com/api/webhooks/chapa`.
+   - Ensure Cloudflare Bot Fight Mode / WAF does **not** challenge `POST https://wendecosmetics.com/api/webhooks/chapa`.
    - Set `CHAPA_WEBHOOK_SECRET` to your Chapa dashboard webhook secret hash (not a URL).
 
 ---
@@ -94,4 +93,4 @@ Use this on a VPS or container host (not shared cPanel). `Dockerfile` and `docke
 
 - **Shared cPanel & Redis/Horizon:** Most shared cPanel plans do not provide Redis or Supervisor for `php artisan horizon`. Keeping `CACHE_STORE=database` and `QUEUE_CONNECTION=sync` avoids Redis runtime errors while preserving synchronous stock deduction inside `DB::transaction()`.
 - **Local Disk Media (`public/uploads`):** Uploaded product/homepage images and videos are stored on local disk (`public/uploads`). If you later scale to multiple backend instances, move uploads to shared object storage.
-- **Cross-Domain Cookies:** Because `wendecosmetics.com` and `api.wendecosmetics.com` share the `.wendecosmetics.com` root domain, `SESSION_SAME_SITE=lax` and `SESSION_SECURE_COOKIE=true` work cleanly. If your frontend ever uses a separate domain (e.g., `*.workers.dev`), set `SESSION_SAME_SITE=none` and `SESSION_SECURE_COOKIE=true`.
+- **Cross-Domain Cookies:** Because `wendecosmetics.com` and `www.wendecosmetics.com` share the `.wendecosmetics.com` root domain, `SESSION_SAME_SITE=lax` and `SESSION_SECURE_COOKIE=true` work cleanly. If your frontend uses a separate domain (e.g., `*.workers.dev`), set `SESSION_SAME_SITE=none` and `SESSION_SECURE_COOKIE=true`.
