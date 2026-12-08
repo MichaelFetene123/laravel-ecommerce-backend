@@ -434,12 +434,22 @@ class AdminProductController extends Controller
     }
 
     /**
-     * Generate a unique uppercase SKU from a product title.
+     * Generate a unique uppercase SKU using the first 2-3 meaningful words of a product title.
      */
     protected function generateUniqueSku(string $title, ?int $ignoreVariantId = null): string
     {
-        $slug = Str::upper(Str::slug($title));
-        $prefix = trim(substr($slug, 0, 14), '-') ?: 'ITEM';
+        $words = array_values(array_filter(explode('-', Str::upper(Str::slug($title)))));
+        $stopWords = ['A', 'AN', 'AND', 'BY', 'FOR', 'IN', 'OF', 'ON', 'OR', 'THE', 'TO', 'WITH'];
+        $meaningful = array_values(array_filter(
+            $words,
+            fn (string $word): bool => strlen($word) > 1 && ! in_array($word, $stopWords, true)
+        ));
+
+        $selected = count($meaningful) >= 2
+            ? array_slice($meaningful, 0, 3)
+            : array_slice($words, 0, 3);
+
+        $prefix = implode('-', $selected) ?: 'ITEM';
         $base = "SKU-{$prefix}";
         $candidate = $base;
         $counter = 2;

@@ -445,8 +445,8 @@ test('similar titles and title updates always produce unique slugs and SKUs with
 
     expect($first->json('data.slug'))->toBe('body-cream-scrubs-original');
     expect($second->json('data.slug'))->toBe('body-cream-scrubs-deluxe');
-    expect($first->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCR');
-    expect($second->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCR-2');
+    expect($first->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCRUBS');
+    expect($second->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCRUBS-2');
 
     // Updating second product to the exact same title as first must still yield unique slug & SKU
     $updated = putJson('/api/admin/products/'.$second->json('data.id'), [
@@ -454,7 +454,41 @@ test('similar titles and title updates always produce unique slugs and SKUs with
     ])->assertOk();
 
     expect($updated->json('data.slug'))->toBe('body-cream-scrubs-original-1');
-    expect($updated->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCR-2');
+    expect($updated->json('data.default_variant.sku'))->toBe('SKU-BODY-CREAM-SCRUBS-2');
     expect($updated->json('data.slug'))->not->toBe($first->json('data.slug'));
     expect($updated->json('data.default_variant.sku'))->not->toBe($first->json('data.default_variant.sku'));
+});
+
+test('long titles with filler words generate concise unique 3-word SKUs', function () {
+    $admin = User::factory()->create(['role' => 'admin']);
+    Sanctum::actingAs($admin);
+
+    $category = Category::factory()->create(['name' => 'Hair Extensions']);
+
+    $longTitle = 'Long Deep Curl Water Wave Drawstring Ponytail Hair Extension Copper Ginger Natural Black';
+
+    $first = postJson('/api/admin/products', [
+        'title' => $longTitle,
+        'category_id' => $category->id,
+        'price' => 1500,
+        'stock_quantity' => 5,
+    ])->assertCreated();
+
+    $duplicate = postJson('/api/admin/products', [
+        'title' => $longTitle,
+        'category_id' => $category->id,
+        'price' => 1500,
+        'stock_quantity' => 5,
+    ])->assertCreated();
+
+    $withStopWords = postJson('/api/admin/products', [
+        'title' => 'The Silk and Cotton Scarf with Gold Trim',
+        'category_id' => $category->id,
+        'price' => 800,
+        'stock_quantity' => 8,
+    ])->assertCreated();
+
+    expect($first->json('data.default_variant.sku'))->toBe('SKU-LONG-DEEP-CURL');
+    expect($duplicate->json('data.default_variant.sku'))->toBe('SKU-LONG-DEEP-CURL-2');
+    expect($withStopWords->json('data.default_variant.sku'))->toBe('SKU-SILK-COTTON-SCARF');
 });
